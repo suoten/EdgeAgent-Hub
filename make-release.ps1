@@ -1,4 +1,4 @@
-# EdgeAgent Hub 发布打包脚本
+﻿# EdgeAgent Hub 发布打包脚本
 # 用法: powershell -ExecutionPolicy Bypass -File make-release.ps1
 # 用法: powershell -ExecutionPolicy Bypass -File make-release.ps1 -Version 1.0.0
 # 产出: release/edgeagent-hub-<version>-<platform>.zip
@@ -116,8 +116,9 @@ $out = "$distDir/edgeagent-hub-linux-amd64"
 Write-Host "  Building linux/amd64..." -ForegroundColor DarkGray
 $prevEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-& go build -ldflags="$ldflags" -o $out ./cmd/edgehub 2>&1 | Out-Null
+$buildLog = & go build -ldflags="$ldflags" -o $out ./cmd/edgehub 2>&1
 $buildExit = $LASTEXITCODE
+if ($buildLog) { $buildLog | ForEach-Object { Write-Host "    $_" } }
 $ErrorActionPreference = $prevEAP
 if ($buildExit -ne 0 -or -not (Test-Path $out)) {
     Write-Host "ERROR: Build failed for linux-amd64 (exit $buildExit)" -ForegroundColor Red
@@ -136,8 +137,9 @@ $out = "$distDir/edgeagent-hub-linux-arm64"
 Write-Host "  Building linux/arm64..." -ForegroundColor DarkGray
 $prevEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-& go build -ldflags="$ldflags" -o $out ./cmd/edgehub 2>&1 | Out-Null
+$buildLog = & go build -ldflags="$ldflags" -o $out ./cmd/edgehub 2>&1
 $buildExit = $LASTEXITCODE
+if ($buildLog) { $buildLog | ForEach-Object { Write-Host "    $_" } }
 $ErrorActionPreference = $prevEAP
 if ($buildExit -ne 0 -or -not (Test-Path $out)) {
     Write-Host "ERROR: Build failed for linux-arm64 (exit $buildExit)" -ForegroundColor Red
@@ -156,8 +158,9 @@ $out = "$distDir/edgeagent-hub-windows-amd64.exe"
 Write-Host "  Building windows/amd64..." -ForegroundColor DarkGray
 $prevEAP = $ErrorActionPreference
 $ErrorActionPreference = 'Continue'
-& go build -ldflags="$ldflags" -o $out ./cmd/edgehub 2>&1 | Out-Null
+$buildLog = & go build -ldflags="$ldflags" -o $out ./cmd/edgehub 2>&1
 $buildExit = $LASTEXITCODE
+if ($buildLog) { $buildLog | ForEach-Object { Write-Host "    $_" } }
 $ErrorActionPreference = $prevEAP
 if ($buildExit -ne 0 -or -not (Test-Path $out)) {
     Write-Host "ERROR: Build failed for windows-amd64 (exit $buildExit)" -ForegroundColor Red
@@ -216,7 +219,7 @@ function Package-Zip($tag, $binKey, $isWinHost, $extraFiles) {
     }
 
     # 打 zip 包
-    $zipball = "release/edgeagent-hub-$Version-$tag.zip"
+    $zipball = "release/edgeagent-hub-$script:Version-$tag.zip"
     Write-Host "  Creating $zipball..." -ForegroundColor DarkGray
     Compress-Archive -Path "$pkgDir/*" -DestinationPath $zipball -Force
 
