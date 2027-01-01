@@ -290,7 +290,7 @@ func decodeRegister(values []uint16, dataType string, scale, offset float64) (fl
 	case "uint16":
 		raw = float64(values[0])
 	case "int16":
-		v := int16(values[0])
+		v := int16(values[0]) // #nosec G115 -- Modbus 寄存器按补码位模式重解释
 		raw = float64(v)
 	case "uint32":
 		if len(values) < 2 {
@@ -301,7 +301,7 @@ func decodeRegister(values []uint16, dataType string, scale, offset float64) (fl
 		if len(values) < 2 {
 			return 0, fmt.Errorf("int32 requires 2 registers")
 		}
-		v := int32(uint32(values[0])<<16 | uint32(values[1]))
+		v := int32(uint32(values[0])<<16 | uint32(values[1])) // #nosec G115 -- 同上，32 位补码重解释
 		raw = float64(v)
 	case "float32":
 		if len(values) < 2 {

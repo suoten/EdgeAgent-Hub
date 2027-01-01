@@ -142,7 +142,7 @@ func (c *CertAutoRotation) generateSelfSignedCert() error {
 
 	// 确保目录存在
 	certDir := filepath.Dir(c.certFile)
-	os.MkdirAll(certDir, 0755)
+	os.MkdirAll(certDir, 0750)
 
 	// 写入证书文件
 	certOut, err := os.Create(c.certFile)

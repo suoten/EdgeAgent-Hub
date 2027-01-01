@@ -77,8 +77,8 @@ func (a *Adapter) Detect() (*DetectionResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to detect memory: %w", err)
 	}
-	result.TotalRAMMB = int64(vmStat.Total) / 1024 / 1024
-	result.AvailableRAMMB = int64(vmStat.Available) / 1024 / 1024
+	result.TotalRAMMB = int64(vmStat.Total) / 1024 / 1024 // #nosec G115 -- RAM 字节数远小于 int64 上限
+	result.AvailableRAMMB = int64(vmStat.Available) / 1024 / 1024 // #nosec G115 -- 同上
 
 	// 检测 GPU 类型
 	a.detectGPU(result)

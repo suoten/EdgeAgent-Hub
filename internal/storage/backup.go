@@ -65,9 +65,14 @@ func (s *Store) Backup(outputPath string) error {
 		}
 	}
 
-	// 6. 写入备份元信息
-	metaPath := filepath.Join(os.TempDir(), "backup_meta.txt")
-	os.WriteFile(metaPath, []byte(fmt.Sprintf("backup_time: %s\n", time.Now().Format(time.RFC3339))), 0644)
+	// 6. 写入备份元信息（使用 CreateTemp 避免共享临时目录下的文件竞争/预测）
+	metaFile, err := os.CreateTemp("", "backup_meta_*.txt")
+	if err != nil {
+		return fmt.Errorf("failed to create temp meta file: %w", err)
+	}
+	metaPath := metaFile.Name()
+	metaFile.WriteString(fmt.Sprintf("backup_time: %s\n", time.Now().Format(time.RFC3339)))
+	metaFile.Close()
 	addFileToZip(zipWriter, metaPath, "backup_meta.txt")
 	os.Remove(metaPath)
 
@@ -83,19 +88,19 @@ func (s *Store) Restore(backupPath, targetDir string) error {
 	defer zipReader.Close()
 
 	for _, file := range zipReader.File {
-		targetPath := filepath.Join(targetDir, file.Name)
+		targetPath := filepath.Join(targetDir, file.Name) // #nosec G305 -- file.Name 随后经 isPathSafe 校验，非法路径直接跳过
 
-		// 防止路径穿越
+		// 防止路径穿越（Zip Slip）
 		if !isPathSafe(targetPath, targetDir) {
 			continue
 		}
 
 		if file.FileInfo().IsDir() {
-			os.MkdirAll(targetPath, 0755)
+			os.MkdirAll(targetPath, 0750)
 			continue
 		}
 
-		os.MkdirAll(filepath.Dir(targetPath), 0755)
+		os.MkdirAll(filepath.Dir(targetPath), 0750)
 
 		dst, err := os.Create(targetPath)
 		if err != nil {
@@ -108,7 +113,9 @@ func (s *Store) Restore(backupPath, targetDir string) error {
 			continue
 		}
 
-		io.Copy(dst, src)
+		// 限制单文件解压上限 2GB，防止解压炸弹（Zip Bomb）
+		const maxRestoreFileSize = int64(2) << 30
+		_, _ = io.Copy(dst, io.LimitReader(src, maxRestoreFileSize+1))
 		dst.Close()
 		src.Close()
 	}

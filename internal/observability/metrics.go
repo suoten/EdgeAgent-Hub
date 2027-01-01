@@ -395,7 +395,7 @@ func SetupLogger(level, format, logFile string, maxSize, maxDays int) *logrus.Lo
 		// 确保目录存在
 		dir := filepath.Dir(logFile)
 		if dir != "" && dir != "." {
-			os.MkdirAll(dir, 0755)
+			os.MkdirAll(dir, 0750)
 		}
 
 		fileWriter := &lumberjack.Logger{

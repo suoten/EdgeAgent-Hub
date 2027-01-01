@@ -461,7 +461,7 @@ func (s *Server) handleUploadModel(c echo.Context) error {
 	}
 
 	// 确保目录存在
-	if err := os.MkdirAll(modelDir, 0o755); err != nil {
+	if err := os.MkdirAll(modelDir, 0o750); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": fmt.Sprintf("failed to create model dir: %v", err)})
 	}
 
@@ -663,7 +663,7 @@ func (s *Server) llmConfigPath() string {
 
 // persistLLMConfig 将 LLM 运行时配置持久化到磁盘
 func (s *Server) persistLLMConfig() error {
-	if err := os.MkdirAll("data", 0o755); err != nil {
+	if err := os.MkdirAll("data", 0o750); err != nil {
 		return err
 	}
 	data, err := json.Marshal(map[string]any{
@@ -1093,7 +1093,7 @@ func (s *Server) handleKnowledgeUpload(c echo.Context) error {
 
 	// 保存到知识库目录（防止路径穿越）
 	knowledgeDir := "data/knowledge"
-	if err := os.MkdirAll(knowledgeDir, 0o755); err != nil {
+	if err := os.MkdirAll(knowledgeDir, 0o750); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 
@@ -1701,7 +1701,7 @@ func (s *Server) handleExportLogs(c echo.Context) error {
 // handleSystemBackup 数据库备份（SEC-01：认证 + admin 权限，限制备份频率与历史份数）
 func (s *Server) handleSystemBackup(c echo.Context) error {
 	// 限制历史备份份数为 10，避免高频调用写爆磁盘
-	if err := os.MkdirAll("data", 0o755); err != nil {
+	if err := os.MkdirAll("data", 0o750); err != nil {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 	// 清理超过 10 份的旧备份

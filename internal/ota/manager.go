@@ -147,7 +147,7 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 
 	// 确保目标分区目录存在
 	targetDir := m.PartitionDir(task.TargetPartition)
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
+	if err := os.MkdirAll(targetDir, 0750); err != nil {
 		return fmt.Errorf("failed to create partition directory: %w", err)
 	}
 
@@ -361,7 +361,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	m.store.SaveOTATask(task)
 
 	targetDir := m.PartitionDir(task.TargetPartition)
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
+	if err := os.MkdirAll(targetDir, 0750); err != nil {
 		return fmt.Errorf("failed to create partition directory: %w", err)
 	}
 
@@ -386,7 +386,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	}
 
 	// 打开文件用于追加写入
-	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+	file, err := os.OpenFile(filePath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0600) // #nosec G302 -- 固件分片文件仅本服务读写
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("failed to create file: %v", err)
@@ -478,7 +478,7 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 	m.store.SaveOTATask(task)
 
 	targetDir := m.PartitionDir(task.TargetPartition)
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
+	if err := os.MkdirAll(targetDir, 0750); err != nil {
 		return fmt.Errorf("failed to create partition directory: %w", err)
 	}
 

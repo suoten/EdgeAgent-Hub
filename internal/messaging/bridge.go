@@ -106,9 +106,15 @@ func NewBridge(natsURL string, mqttBroker, mqttClientID, mqttUser, mqttPass stri
 		logger.Infof("MQTT connected to %s", mqttBroker)
 	}
 
-	// 订阅 MQTT 主题
+	// 订阅 MQTT 主题（QoS 显式校验合法范围，防整数溢出/越界）
+	qos := byte(0)
+	if mqttQoS >= 0 && mqttQoS <= 2 {
+		qos = byte(mqttQoS) // #nosec G115 -- 已显式校验 MQTT QoS 合法范围 0-2
+	} else {
+		logger.Warnf("Invalid mqtt.qos %d, fallback to QoS 0", mqttQoS)
+	}
 	for _, topic := range mqttTopics {
-		if token := b.mqttClient.Subscribe(topic, byte(mqttQoS), func(c mqtt.Client, msg mqtt.Message) {
+		if token := b.mqttClient.Subscribe(topic, qos, func(c mqtt.Client, msg mqtt.Message) {
 			b.bridgeMQTTToNATS(msg.Topic(), msg.Payload())
 		}); token.Wait() && token.Error() != nil {
 			logger.Warnf("Failed to subscribe to MQTT topic %s: %v", topic, token.Error())

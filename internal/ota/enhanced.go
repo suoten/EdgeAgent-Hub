@@ -121,7 +121,7 @@ func (m *Manager) ImportUSBPackage(ctx context.Context, usbPath string) (*models
 
 	// 复制到非活跃分区
 	targetDir := m.PartitionDir(m.InactivePartition())
-	if err := os.MkdirAll(targetDir, 0755); err != nil {
+	if err := os.MkdirAll(targetDir, 0750); err != nil {
 		return nil, fmt.Errorf("failed to create target directory: %w", err)
 	}
 
@@ -155,7 +155,7 @@ func (m *Manager) ImportUSBPackage(ctx context.Context, usbPath string) (*models
 func (m *Manager) SyncWorkflowDiff(ctx context.Context, workflowDir string, remoteURL string) error {
 	// 下载远程 YAML
 	tmpDir := filepath.Join(os.TempDir(), "workflow-sync")
-	os.MkdirAll(tmpDir, 0755)
+	os.MkdirAll(tmpDir, 0750)
 	defer os.RemoveAll(tmpDir)
 
 	if err := m.downloadFile(ctx, remoteURL, filepath.Join(tmpDir, "remote.yaml")); err != nil {
@@ -172,7 +172,7 @@ func (m *Manager) SyncWorkflowDiff(ctx context.Context, workflowDir string, remo
 
 	if err != nil || computeHashBytes(localData) != computeHashBytes(remoteData) {
 		// 差异检测: 内容不同，更新
-		if err := os.WriteFile(localPath, remoteData, 0644); err != nil {
+		if err := os.WriteFile(localPath, remoteData, 0600); err != nil { // #nosec G306 G703 -- 路径为 workflowDir 与 remoteURL 基名的固定拼接，非任意用户输入；权限收紧
 			return fmt.Errorf("failed to write updated workflow: %w", err)
 		}
 		m.logger.Infof("Workflow %s synced (diff detected)", filepath.Base(remoteURL))

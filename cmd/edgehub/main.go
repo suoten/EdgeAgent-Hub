@@ -1271,12 +1271,12 @@ func openBrowser(url string) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
-		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url)
+		cmd = exec.Command("rundll32", "url.dll,FileProtocolHandler", url) // #nosec G204 -- url 为程序内部生成的本地地址
 	case "darwin":
-		cmd = exec.Command("open", url)
+		cmd = exec.Command("open", url) // #nosec G204 -- 同上
 	default: // linux 等
 		// 优先尝试 xdg-open，失败则尝试 x-www-browser
-		cmd = exec.Command("xdg-open", url)
+		cmd = exec.Command("xdg-open", url) // #nosec G204 -- 同上
 	}
 	if err := cmd.Start(); err != nil {
 		logrus.Warnf("Failed to open browser: %v", err)

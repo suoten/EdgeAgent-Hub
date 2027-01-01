@@ -25,7 +25,7 @@ type SQLCipherConfig struct {
 func OpenWithEncryption(dbPath string, config SQLCipherConfig) (*sql.DB, error) {
 	dir := filepath.Dir(dbPath)
 	if dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0755); err != nil {
+		if err := os.MkdirAll(dir, 0750); err != nil {
 			return nil, fmt.Errorf("failed to create db directory: %w", err)
 		}
 	}

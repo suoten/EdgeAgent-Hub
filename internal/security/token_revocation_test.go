@@ -36,9 +36,11 @@ func TestRevokeAllForUser(t *testing.T) {
 	trl := NewTokenRevocationList(nil)
 
 	oldIssuedAt := time.Now().Add(-2 * time.Hour)
-	newIssuedAt := time.Now()
 
 	trl.RevokeAllForUser("carol")
+	// 注意：必须取 RevokeAllForUser 之后的时间才是"纪元后签发"；
+	// Linux 时钟纳秒精度下，取之前的时间会导致 Before(epoch) 恒为 true（CI 回归根因）
+	newIssuedAt := time.Now()
 
 	hash := HashToken("some-token")
 	if !trl.IsRevoked(hash, "carol", oldIssuedAt) {

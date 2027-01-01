@@ -648,5 +648,5 @@ func (c *Config) saveToFile(path string) error {
 	if err != nil {
 		return fmt.Errorf("failed to marshal config: %w", err)
 	}
-	return os.WriteFile(path, data, 0644)
+	return os.WriteFile(path, data, 0600) // #nosec G306 -- 配置含 JWT 密钥等敏感信息
 }

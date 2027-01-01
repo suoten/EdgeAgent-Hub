@@ -149,7 +149,7 @@ func (c *CLI) runSelfTest(args []string) int {
 		fmt.Printf("✓ PASS (%d models)\n", onnxCount)
 	} else {
 		fmt.Println("⚠ WARN — directory not found, will be created")
-		os.MkdirAll(modelDir, 0755)
+		os.MkdirAll(modelDir, 0750)
 	}
 
 	// 6. 工作流目录
@@ -165,7 +165,7 @@ func (c *CLI) runSelfTest(args []string) int {
 		fmt.Printf("✓ PASS (%d workflows)\n", wfCount)
 	} else {
 		fmt.Println("⚠ WARN — directory not found")
-		os.MkdirAll(c.cfg.Orchestrator.WorkflowDir, 0755)
+		os.MkdirAll(c.cfg.Orchestrator.WorkflowDir, 0750)
 	}
 
 	// 7. 知识库目录
@@ -174,7 +174,7 @@ func (c *CLI) runSelfTest(args []string) int {
 		fmt.Printf("✓ PASS (%d files)\n", len(entries))
 	} else {
 		fmt.Println("⚠ WARN — directory not found")
-		os.MkdirAll(c.cfg.Inference.RAG.KnowledgeDir, 0755)
+		os.MkdirAll(c.cfg.Inference.RAG.KnowledgeDir, 0750)
 	}
 
 	// 8. 安全检查
@@ -218,7 +218,7 @@ func (c *CLI) runInit(args []string) int {
 	}
 	for _, d := range dirs {
 		if d != "" && d != "." {
-			if err := os.MkdirAll(d, 0755); err != nil {
+			if err := os.MkdirAll(d, 0750); err != nil {
 				fmt.Fprintf(os.Stderr, "Failed to create directory %s: %v\n", d, err)
 				return 1
 			}
