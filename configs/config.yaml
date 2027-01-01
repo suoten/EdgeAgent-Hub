@@ -8,6 +8,7 @@ server:
         cert_file: ""
         key_file: ""
         ca_file: ""
+        client_auth: ""
     cors_origins:
         - '*'
 nats:
@@ -20,7 +21,6 @@ nats:
 mqtt:
     broker: tcp://127.0.0.1:1883
     client_id: edgeagent-hub
-    # 敏感项可用环境变量覆盖（优先级更高）: HUB_MQTT_USERNAME / HUB_MQTT_PASSWORD
     username: ""
     password: ""
     qos: 1
@@ -35,6 +35,8 @@ mqtt:
         cert_file: ""
         key_file: ""
         ca_file: ""
+        client_auth: ""
+    expose_lan: false
 storage:
     db_path: data/edgeagent.db
     wal_mode: true
@@ -80,8 +82,7 @@ orchestrator:
     heartbeat_interval: 10s
     health_check_timeout: 30s
 security:
-    # 留空则启动时自动生成随机密钥并回写；也可用环境变量 HUB_JWT_SECRET 覆盖
-    jwt_secret: ""
+    jwt_secret: 1b4654abc7b98b437d777fa63bc16709e61e875037f713842a7ed37268768c18
     access_token_ttl: 30m0s
     refresh_token_ttl: 168h0m0s
     jwt_algorithm: HS256
@@ -116,6 +117,12 @@ northbound:
         topic_prefix: edgeagent
     notify:
         dingtalk:
+            enabled: false
+            webhook: ""
+        feishu:
+            enabled: false
+            webhook: ""
+        wecom:
             enabled: false
             webhook: ""
         sms:
@@ -174,10 +181,14 @@ protocols:
                   offset: 0
                   unit: °C
     opcua:
+        # 已通过 gopcua 实现真实采集（2027-01 与 ProtoForge 模拟器联调通过）。
+        # 联调/快速验证方法：用 ProtoForge（github.com/suoten/ProtoForge）创建一个 OPC UA
+        # 电力仪表设备（模板 opcua_power_meter），启动后把 enabled 改为 true 即可看到
+        # 数据经 edgelite.sensors.pfpower1 发布到 NATS。详细步骤见 docs/PROTOFORGE-INTEGRATION.md
         enabled: false
         devices:
-            - device_id: energy.meter1
-              endpoint: opc.tcp://192.168.1.200:4840
+            - device_id: pfpower1
+              endpoint: opc.tcp://127.0.0.1:4840/protoforge
               security_mode: none
               policy: ""
               cert_file: ""
@@ -188,15 +199,39 @@ protocols:
               timeout: 5s
               poll_interval: 2s
               nodes:
-                - node_id: ns=2;s=Temperature
-                  name: temperature
-                  unit: °C
+                - node_id: ns=2;s=VoltageA
+                  name: voltage_a
+                  unit: V
+                  scale: 1
+                  offset: 0
+                  deadband: 0
+                - node_id: ns=2;s=VoltageB
+                  name: voltage_b
+                  unit: V
+                  scale: 1
+                  offset: 0
+                  deadband: 0
+                - node_id: ns=2;s=VoltageC
+                  name: voltage_c
+                  unit: V
+                  scale: 1
+                  offset: 0
+                  deadband: 0
+                - node_id: ns=2;s=Current
+                  name: current
+                  unit: A
                   scale: 1
                   offset: 0
                   deadband: 0
                 - node_id: ns=2;s=Power
                   name: power
                   unit: kW
+                  scale: 1
+                  offset: 0
+                  deadband: 0
+                - node_id: ns=2;s=Energy
+                  name: energy
+                  unit: kWh
                   scale: 1
                   offset: 0
                   deadband: 0
@@ -211,6 +246,5 @@ protocols:
         listen_addr: 127.0.0.1:50060
         path: /webhook/data
         auth_header: X-Webhook-Key
-        # 可用环境变量覆盖: HUB_WEBHOOK_SECRET
         auth_secret: ""
         allowed_ips: []
