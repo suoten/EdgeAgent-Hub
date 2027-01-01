@@ -1,0 +1,55 @@
+version: 2
+
+project_name: edgeagent-hub
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: edgehub
+    main: ./cmd/edgehub
+    binary: edgeagent-hub
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.buildTime={{.Date}}
+
+archives:
+  - id: default
+    formats:
+      - zip
+    name_template: >-
+      edgeagent-hub-{{ .Version }}-{{ .Os }}-{{ .Arch }}
+    files:
+      - none*
+
+checksum:
+  name_template: "checksums.txt"
+
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - Merge pull request
+
+release:
+  draft: false
+  prerelease: auto
+  name_template: "v{{ .Version }}"
+  header: |
+    ## EdgeAgent-Hub v{{ .Version }}
+
+    下载对应平台 zip 并校验 SHA256（见 checksums.txt）。
+    Linux: 解压后 `sudo bash install.sh` 一键安装。
+    Windows: 解压后双击 edgeagent-hub.exe。

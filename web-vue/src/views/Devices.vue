@@ -7,7 +7,7 @@
         <el-tag size="small" type="success" effect="plain">MQTT 已支持</el-tag>
         <el-tag size="small" type="success" effect="plain">Modbus TCP 已支持</el-tag>
         <el-tag size="small" type="success" effect="plain">HTTP Webhook 已支持</el-tag>
-        <el-tag size="small" type="warning" effect="plain">OPC UA 规划中</el-tag>
+        <el-tag size="small" type="success" effect="plain">OPC UA 已支持</el-tag>
         <el-tag size="small" type="warning" effect="plain">BLE 规划中</el-tag>
         <el-tag size="small" type="warning" effect="plain">ONVIF 规划中</el-tag>
         新设备需在 configs/config.yaml 的 protocols 区域添加南向设备配置后重启。
@@ -42,8 +42,8 @@
             <p>适用于 PLC、变频器、电表、温控器、传感器变送器等。EdgeAgent Hub 作为 Modbus 主站，轮询读取保持寄存器和输入寄存器数据。</p>
             <p style="font-size: 13px; color: #909399">配置路径：configs/ 下添加设备配置，指定协议 modbus、从站地址、寄存器映射表。</p>
           </el-collapse-item>
-          <el-collapse-item title="方式三：OPC UA 对接（规划中，尚未实现采集）" name="2">
-            <p>适用于工业 SCADA、DCS、MES 系统。当前版本 OPC UA 为架构占位，尚未接入 gopcua 协议栈，实际采集请使用 MQTT 或 Modbus TCP。</p>
+          <el-collapse-item title="方式三：OPC UA 对接" name="2">
+            <p>适用于工业 SCADA、DCS、MES 系统。基于 gopcua 协议栈实现真实采集，支持 None / Sign / SignAndEncrypt 安全模式与匿名/用户名认证（Sign 模式自动生成客户端证书）。在 configs/config.yaml 的 protocols.opcua.devices 中配置 endpoint 与 NodeID 列表。</p>
           </el-collapse-item>
           <el-collapse-item title="方式四：HTTP Webhook 推送" name="3">
             <p>如果网关支持 HTTP 推送，可直接调用 API 上报数据：</p>

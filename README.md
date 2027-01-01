@@ -67,11 +67,11 @@
 | **Modbus TCP** | PLC、传感器、变频器 | ✅ 生产就绪（数据采集 + tag 上报） |
 | **MQTT** | IoT 设备遥测 | ✅ 生产就绪（内置 Broker + NATS 桥接） |
 | **Webhook** | 第三方系统推送 | ✅ 生产就绪（HMAC 密钥 + IP 白名单） |
-| **OPC UA** | 工业控制系统 | ⚠️ 配置框架就绪，采集实现规划中 |
+| **OPC UA** | 工业控制系统 | ✅ 已支持（gopcua 实时采集，None/Sign/SignAndEncrypt + 用户名认证） |
 | **BLE** | 蓝牙传感器 | ⚠️ 适配器框架就绪，采集实现规划中 |
 | **ONVIF** | IP 摄像头 | ⚠️ 适配器框架就绪，采集实现规划中 |
 
-> 说明：OPC UA / BLE / ONVIF 已有配置与适配器骨架，可直接在设备列表中登记管理，但实际数据采集链路仍在开发中，当前生产采集请使用 MQTT / Modbus TCP / Webhook。
+> 说明：BLE / ONVIF 已有配置与适配器骨架，可直接在设备列表中登记管理，但实际数据采集链路仍在开发中，当前生产采集请使用 MQTT / Modbus TCP / Webhook / OPC UA。
 
 ### 生产级安全
 - **mTLS 双向认证** — 证书自动轮换，零信任通信
@@ -139,6 +139,8 @@
 ## 快速开始
 
 > **详细操作指南**：请阅读 [操作手册](docs/操作手册.md) — 从安装到上线，小白也能用的手把手教程。
+> **API 对接**：请阅读 [REST API 文档](docs/API.md) — 全部端点、认证流程与示例。
+> **产品路线图**：请阅读 [ROADMAP-2027](docs/ROADMAP-2027.md) — 版本规划与演进方向。
 
 ### 方式一：一键安装（推荐，小白友好）
 
@@ -240,6 +242,15 @@ powershell -ExecutionPolicy Bypass -File make-release.ps1 -Version 1.0.0
 
 > ⚠ **安全提示**：首次启动时请留意日志中的初始密码（`grep -i password` / `journalctl -u edgeagent-hub | grep 密码`），并立即登录修改密码。
 > 也可以在「安全管理」页面由管理员重置任意用户密码。
+
+### 密钥环境变量（优先级高于 config.yaml，推荐容器化部署使用）
+
+| 环境变量 | 说明 |
+|----------|------|
+| `HUB_ADMIN_PASSWORD` | 管理员初始密码（仅首次创建生效） |
+| `HUB_JWT_SECRET` | JWT 签名密钥（不设置则自动生成并持久化到配置文件） |
+| `HUB_MQTT_USERNAME` / `HUB_MQTT_PASSWORD` | MQTT 接入凭据 |
+| `HUB_WEBHOOK_SECRET` | Webhook 接入共享密钥 |
 
 ### 1. 配置 MQTT / 设备接入
 

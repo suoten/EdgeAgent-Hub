@@ -2,11 +2,21 @@ package protocol
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"fmt"
+	"math/big"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/edgelite/edgeagent-hub/internal/models"
+	"github.com/gopcua/opcua"
+	"github.com/gopcua/opcua/ua"
 	"github.com/sirupsen/logrus"
 )
 
@@ -36,17 +46,15 @@ type OPCUADeviceConfig struct {
 	Nodes         []OPCUANodeConfig `yaml:"nodes" json:"nodes"`
 }
 
-// OPCUAClient 是一个 OPC UA 客户端适配器
-// 注意: 这是一个抽象层，实际 OPC UA 通信通过外部 sidecar 或 gopcua 库实现
-// 在生产环境中，此处使用 gopcua (github.com/gopcua/opcua)
-// 为避免 CGO 依赖，这里提供接口抽象和模拟实现，实际部署时替换为 gopcua 实现
+// OPCUAClient 是一个基于 gopcua 的 OPC UA 客户端适配器（真实采集实现）
 type OPCUAClient struct {
-	config    OPCUADeviceConfig
-	logger    *logrus.Entry
-	connected bool
-	mu        sync.Mutex
-	stopCh    chan struct{}
-	handler   func(deviceID string, envelope models.SensorEnvelope)
+	config OPCUADeviceConfig
+	logger *logrus.Entry
+	mu     sync.Mutex
+	stopCh chan struct{}
+	handler func(deviceID string, envelope models.SensorEnvelope)
+
+	uaClient *opcua.Client
 
 	// lastValues 用于死区过滤
 	lastValues map[string]float64
@@ -79,27 +87,133 @@ func (c *OPCUAClient) SetDataHandler(handler func(deviceID string, envelope mode
 	c.handler = handler
 }
 
+// securityPolicyURI 将简写策略映射为 OPC UA 标准安全策略 URI
+func securityPolicyURI(policy string) string {
+	switch policy {
+	case "basic256":
+		return "http://opcfoundation.org/UA/SecurityPolicy#Basic256"
+	case "basic256sha256":
+		return "http://opcfoundation.org/UA/SecurityPolicy#Basic256Sha256"
+	case "aes128sha256rsassa256":
+		return "http://opcfoundation.org/UA/SecurityPolicy#Aes128_Sha256_RsaOaep"
+	default:
+		return "http://opcfoundation.org/UA/SecurityPolicy#None"
+	}
+}
+
+// securityModeString 将简写安全模式映射为标准字符串
+func securityModeString(mode string) string {
+	switch mode {
+	case "sign":
+		return "Sign"
+	case "signandencrypt":
+		return "SignAndEncrypt"
+	default:
+		return "None"
+	}
+}
+
+// ensureCertificate 为 Sign/SignAndEncrypt 模式生成自签名证书（若未提供）
+// 证书存储在 data/opcua_certs/<deviceID>.pem / .key
+func (c *OPCUAClient) ensureCertificate() (certFile, keyFile string, err error) {
+	certFile = c.config.CertFile
+	keyFile = c.config.KeyFile
+	if certFile != "" && keyFile != "" {
+		return certFile, keyFile, nil
+	}
+
+	certDir := filepath.Join("data", "opcua_certs")
+	if err := os.MkdirAll(certDir, 0o700); err != nil {
+		return "", "", fmt.Errorf("create cert dir: %w", err)
+	}
+	certFile = filepath.Join(certDir, c.config.DeviceID+".pem")
+	keyFile = filepath.Join(certDir, c.config.DeviceID+".key")
+
+	if _, statErr := os.Stat(certFile); statErr == nil {
+		// 已存在，直接复用
+		return certFile, keyFile, nil
+	}
+
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		return "", "", fmt.Errorf("generate key: %w", err)
+	}
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	if err != nil {
+		return "", "", fmt.Errorf("generate serial: %w", err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:          serial,
+		Subject:               pkix.Name{CommonName: "EdgeAgent-Hub " + c.config.DeviceID},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().AddDate(5, 0, 0),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageClientAuth, x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		return "", "", fmt.Errorf("create certificate: %w", err)
+	}
+	certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	keyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	if err := os.WriteFile(certFile, certPEM, 0o600); err != nil {
+		return "", "", fmt.Errorf("write cert: %w", err)
+	}
+	if err := os.WriteFile(keyFile, keyPEM, 0o600); err != nil {
+		return "", "", fmt.Errorf("write key: %w", err)
+	}
+	c.logger.Infof("OPC UA: generated self-signed certificate for %s", c.config.DeviceID)
+	return certFile, keyFile, nil
+}
+
 // Connect 连接 OPC UA 服务器
 func (c *OPCUAClient) Connect() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if c.connected {
+	if c.uaClient != nil {
 		return nil
 	}
 
-	// 在生产环境中，这里会使用 gopcua 建立 OPC UA 会话
-	// 例:
-	//   opts := []opcua.Option{
-	//       opcua.SecurityPolicy(c.config.Policy),
-	//       opcua.SecurityMode(c.config.SecurityMode),
-	//       opcua.AuthMode(c.config.AuthMode),
-	//   }
-	//   client := opcua.NewClient(c.config.Endpoint, opts...)
-	//   if err := client.Connect(ctx); err != nil { return err }
+	securityMode := securityModeString(c.config.SecurityMode)
+	opts := []opcua.Option{
+		opcua.SecurityPolicy(securityPolicyURI(c.config.Policy)),
+		opcua.SecurityModeString(securityMode),
+		opcua.AutoReconnect(true),
+	}
 
-	c.logger.Infof("OPC UA connecting to %s (device: %s, security: %s)", c.config.Endpoint, c.config.DeviceID, c.config.SecurityMode)
-	c.connected = true
+	// Sign/SignAndEncrypt 模式需要客户端证书
+	if securityMode == "Sign" || securityMode == "SignAndEncrypt" {
+		certFile, keyFile, err := c.ensureCertificate()
+		if err != nil {
+			return fmt.Errorf("certificate required for %s mode: %w", securityMode, err)
+		}
+		opts = append(opts, opcua.CertificateFile(certFile), opcua.PrivateKeyFile(keyFile))
+	}
+
+	// 身份认证
+	switch c.config.AuthMode {
+	case "username":
+		opts = append(opts, opcua.AuthUsername(c.config.Username, c.config.Password))
+	default:
+		opts = append(opts, opcua.AuthAnonymous())
+	}
+
+	c.logger.Infof("OPC UA connecting to %s (device: %s, security: %s/%s, auth: %s)",
+		c.config.Endpoint, c.config.DeviceID, c.config.Policy, c.config.SecurityMode, c.config.AuthMode)
+
+	client, err := opcua.NewClient(c.config.Endpoint, opts...)
+	if err != nil {
+		return fmt.Errorf("opcua client %s: %w", c.config.Endpoint, err)
+	}
+	connCtx, connCancel := context.WithTimeout(context.Background(), c.config.Timeout)
+	defer connCancel()
+	if err := client.Connect(connCtx); err != nil {
+		return fmt.Errorf("opcua connect %s: %w", c.config.Endpoint, err)
+	}
+	c.uaClient = client
+	c.logger.Infof("OPC UA connected: %s", c.config.Endpoint)
 	return nil
 }
 
@@ -107,7 +221,10 @@ func (c *OPCUAClient) Connect() error {
 func (c *OPCUAClient) Disconnect() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.connected = false
+	if c.uaClient != nil {
+		c.uaClient.Close(context.Background())
+		c.uaClient = nil
+	}
 	return nil
 }
 
@@ -115,7 +232,7 @@ func (c *OPCUAClient) Disconnect() error {
 func (c *OPCUAClient) IsConnected() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.connected
+	return c.uaClient != nil
 }
 
 // StartPolling 启动轮询
@@ -129,7 +246,7 @@ func (c *OPCUAClient) Stop() {
 	c.Disconnect()
 }
 
-// pollLoop 轮询循环
+// pollLoop 轮询循环（gopcua AutoReconnect 处理重连）
 func (c *OPCUAClient) pollLoop() {
 	ticker := time.NewTicker(c.config.PollInterval)
 	defer ticker.Stop()
@@ -141,7 +258,7 @@ func (c *OPCUAClient) pollLoop() {
 		case <-ticker.C:
 			if !c.IsConnected() {
 				if err := c.Connect(); err != nil {
-					c.logger.Warnf("OPC UA reconnect failed: %v", err)
+					c.logger.Warnf("OPC UA reconnect failed for %s: %v", c.config.DeviceID, err)
 					continue
 				}
 			}
@@ -157,29 +274,57 @@ func (c *OPCUAClient) pollLoop() {
 	}
 }
 
-// ReadAll 读取所有配置的节点
+// ReadAll 读取所有配置的节点（批量 Read，一次往返）
 func (c *OPCUAClient) ReadAll() (*models.SensorEnvelope, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+
+	if c.uaClient == nil {
+		return nil, fmt.Errorf("OPC UA server not connected at %s", c.config.Endpoint)
+	}
+
+	nodesToRead := make([]*ua.ReadValueID, 0, len(c.config.Nodes))
+	for _, node := range c.config.Nodes {
+		id, err := ua.ParseNodeID(node.NodeID)
+		if err != nil {
+			c.logger.Debugf("OPC UA invalid node id %q: %v", node.NodeID, err)
+			continue
+		}
+		nodesToRead = append(nodesToRead, &ua.ReadValueID{NodeID: id})
+	}
+	if len(nodesToRead) == 0 {
+		return nil, nil
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), c.config.Timeout)
+	defer cancel()
+	resp, err := c.uaClient.Read(ctx, &ua.ReadRequest{NodesToRead: nodesToRead})
+	if err != nil {
+		return nil, fmt.Errorf("opcua read: %w", err)
+	}
 
 	metrics := make(map[string]float64)
 	units := make(map[string]string)
 	changed := false
 
-	for _, node := range c.config.Nodes {
-		// 在生产环境中，这里会通过 gopcua 读取节点值:
-		//   nodeID := opcua.ParseNodeID(node.NodeID)
-		//   resp, err := c.client.Read(ctx, &ua.ReadRequest{
-		//       NodesToRead: []*ua.ReadValueID{{NodeID: nodeID}},
-		//   })
-		//   val := resp.Results[0].Value.Value().(float64)
-
-		// 当前实现: 跳过未连接的实际读取
-		// 在 gopcua 集成后替换为真实读取
-		val, err := c.readNode(node)
-		if err != nil {
-			c.logger.Debugf("OPC UA read node %s failed: %v", node.Name, err)
+	for i, node := range c.config.Nodes {
+		if i >= len(resp.Results) {
+			break
+		}
+		dv := resp.Results[i]
+		if dv.Status != ua.StatusOK {
+			c.logger.Debugf("OPC UA node %s status: %v", node.Name, dv.Status)
 			continue
+		}
+		val, ok := numericValue(dv.Value.Value())
+		if !ok {
+			continue
+		}
+		// 缩放与偏移
+		if node.Scale != 0 {
+			val = val*node.Scale + node.Offset
+		} else if node.Offset != 0 {
+			val = val + node.Offset
 		}
 
 		// 死区过滤
@@ -190,7 +335,7 @@ func (c *OPCUAClient) ReadAll() (*models.SensorEnvelope, error) {
 					diff = -diff
 				}
 				if diff < node.Deadband {
-					continue // 在死区内，跳过
+					continue
 				}
 			}
 		}
@@ -220,11 +365,35 @@ func (c *OPCUAClient) ReadAll() (*models.SensorEnvelope, error) {
 	}, nil
 }
 
-// readNode 读取单个 OPC UA 节点
-// 在生产部署时，此方法将调用 gopcua 实际读取
-func (c *OPCUAClient) readNode(node OPCUANodeConfig) (float64, error) {
-	// TODO: 集成 gopcua 库进行实际 OPC UA 读取
-	// 当前返回错误以表明需要实际 OPC UA 服务器
-	_ = context.Background()
-	return 0, fmt.Errorf("OPC UA server not connected at %s", c.config.Endpoint)
+// numericValue 将 OPC UA Variant 值转换为 float64
+func numericValue(v any) (float64, bool) {
+	switch x := v.(type) {
+	case float64:
+		return x, true
+	case float32:
+		return float64(x), true
+	case int8:
+		return float64(x), true
+	case int16:
+		return float64(x), true
+	case int32:
+		return float64(x), true
+	case int64:
+		return float64(x), true
+	case uint8:
+		return float64(x), true
+	case uint16:
+		return float64(x), true
+	case uint32:
+		return float64(x), true
+	case uint64:
+		return float64(x), true
+	case bool:
+		if x {
+			return 1, true
+		}
+		return 0, true
+	default:
+		return 0, false
+	}
 }

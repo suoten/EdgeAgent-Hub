@@ -40,3 +40,8 @@ web-vue/node_modules/
 # ── 操作系统 ──
 .DS_Store
 Thumbs.db
+
+# ── 发布产物与本地工具数据 ──
+release/**/*.zip
+release/old-*/
+.workbuddy/

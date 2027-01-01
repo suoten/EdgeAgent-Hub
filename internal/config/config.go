@@ -181,6 +181,8 @@ type NorthboundMQTT struct {
 
 type NotifyConfig struct {
 	DingTalk DingTalkConfig `yaml:"dingtalk"`
+	Feishu   DingTalkConfig `yaml:"feishu"`
+	WeCom    DingTalkConfig `yaml:"wecom"`
 	SMS      SMSConfig      `yaml:"sms"`
 }
 
@@ -369,9 +371,22 @@ func Load(path string) (*Config, error) {
 
 	cfg.applyDefaults()
 
-	// 环境变量覆盖: HUB_JWT_SECRET 优先级最高（适合容器化部署）
-	if envSecret := os.Getenv("HUB_JWT_SECRET"); envSecret != "" {
-		cfg.Security.JWTSecret = envSecret
+	// 敏感配置环境变量覆盖（优先级高于 config.yaml，适合容器化部署与密钥治理）
+	// 覆盖顺序：环境变量 > config.yaml > 自动生成
+	envOverrides := []struct {
+		env  string
+		set  func(string)
+		desc string
+	}{
+		{"HUB_JWT_SECRET", func(v string) { cfg.Security.JWTSecret = v }, "JWT secret"},
+		{"HUB_MQTT_USERNAME", func(v string) { cfg.MQTT.Username = v }, "MQTT username"},
+		{"HUB_MQTT_PASSWORD", func(v string) { cfg.MQTT.Password = v }, "MQTT password"},
+		{"HUB_WEBHOOK_SECRET", func(v string) { cfg.Protocols.Webhook.AuthSecret = v }, "Webhook auth secret"},
+	}
+	for _, ov := range envOverrides {
+		if v := os.Getenv(ov.env); v != "" {
+			ov.set(v)
+		}
 	}
 
 	// 如果 JWT 密钥仍是默认值或空，自动生成随机密钥并回写配置文件

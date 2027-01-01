@@ -20,6 +20,7 @@ nats:
 mqtt:
     broker: tcp://127.0.0.1:1883
     client_id: edgeagent-hub
+    # 敏感项可用环境变量覆盖（优先级更高）: HUB_MQTT_USERNAME / HUB_MQTT_PASSWORD
     username: ""
     password: ""
     qos: 1
@@ -210,5 +211,6 @@ protocols:
         listen_addr: 127.0.0.1:50060
         path: /webhook/data
         auth_header: X-Webhook-Key
+        # 可用环境变量覆盖: HUB_WEBHOOK_SECRET
         auth_secret: ""
         allowed_ips: []

@@ -248,7 +248,7 @@ func main() {
 		ID:           "notify.multi_channel",
 		Type:         models.AgentTypeNotify,
 		Endpoint:     "internal",
-		Capabilities: []string{"notify", "dingtalk", "sms", "webhook"},
+		Capabilities: []string{"notify", "dingtalk", "feishu", "wecom", "sms", "webhook"},
 		Status:       "online",
 		Weight:       1,
 	})
@@ -1050,6 +1050,54 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			}
 		} else {
 			channelStatus["dingtalk"] = "skipped: dingtalk not configured"
+		}
+
+		// 通用 webhook 机器人发送（飞书/企业微信等 text 消息格式兼容渠道）
+		sendBotNotify := func(channel, webhookURL string) {
+			var botPayload []byte
+			switch channel {
+			case "feishu":
+				botPayload, _ = json.Marshal(map[string]any{
+					"msg_type": "text",
+					"content":  map[string]string{"text": "[EdgeAgent Hub] " + message},
+				})
+			case "wecom":
+				botPayload, _ = json.Marshal(map[string]any{
+					"msgtype": "text",
+					"text":    map[string]string{"content": "[EdgeAgent Hub] " + message},
+				})
+			}
+			req, err := http.NewRequestWithContext(ctx, "POST", webhookURL, strings.NewReader(string(botPayload)))
+			if err != nil {
+				channelStatus[channel] = "failed: " + err.Error()
+				return
+			}
+			req.Header.Set("Content-Type", "application/json")
+			resp2, err := httpClient.Do(req)
+			if err != nil {
+				channelStatus[channel] = "failed: " + err.Error()
+				return
+			}
+			resp2.Body.Close()
+			if resp2.StatusCode >= 400 {
+				channelStatus[channel] = fmt.Sprintf("failed: HTTP %d", resp2.StatusCode)
+				return
+			}
+			channelStatus[channel] = "sent"
+		}
+
+		// 3. 飞书机器人
+		if cfg.Northbound.Notify.Feishu.Enabled && cfg.Northbound.Notify.Feishu.Webhook != "" {
+			sendBotNotify("feishu", cfg.Northbound.Notify.Feishu.Webhook)
+		} else {
+			channelStatus["feishu"] = "skipped: feishu not configured"
+		}
+
+		// 4. 企业微信机器人
+		if cfg.Northbound.Notify.WeCom.Enabled && cfg.Northbound.Notify.WeCom.Webhook != "" {
+			sendBotNotify("wecom", cfg.Northbound.Notify.WeCom.Webhook)
+		} else {
+			channelStatus["wecom"] = "skipped: wecom not configured"
 		}
 
 		// 记录审计日志
