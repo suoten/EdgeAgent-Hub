@@ -146,6 +146,7 @@ func (b *Bridge) bridgeMQTTToNATS(topic string, payload []byte) {
 }
 
 // bridgeNATSToMQTT 将 NATS 消息桥接回 MQTT
+//nolint:unused // 双向桥接预留：由 natsToMQTTEnabled 配置控制，当前默认关闭
 func (b *Bridge) bridgeNATSToMQTT(subject string, payload []byte) {
 	if !b.natsToMQTTEnabled {
 		return
@@ -294,10 +295,8 @@ func mqttTopicToNATSSubject(topic string) string {
 // natsSubjectToMQTTTopic 将 NATS subject 转换为 MQTT topic
 // 例: edgelite.sensors.vibration.line1 → sensors/vibration/line1
 func natsSubjectToMQTTTopic(subject string) string {
-	// 去掉 edgelite. 前缀
-	if strings.HasPrefix(subject, "edgelite.") {
-		subject = strings.TrimPrefix(subject, "edgelite.")
-	}
+	// 去掉 edgelite. 前缀（无前缀时 TrimPrefix 原样返回）
+	subject = strings.TrimPrefix(subject, "edgelite.")
 	// NATS 通配符 * → +, > → #
 	subject = strings.ReplaceAll(subject, "*", "+")
 	subject = strings.ReplaceAll(subject, ">", "#")

@@ -10,7 +10,7 @@ import (
 )
 
 // Backup 创建系统备份（配置 + 知识库 + 审计日志）
-func (s *Store) Backup(outputPath string) error {
+func (s *Store) Backup(outputPath string) (err error) {
 	zipFile, err := os.Create(outputPath)
 	if err != nil {
 		return fmt.Errorf("failed to create backup file: %w", err)
@@ -18,7 +18,13 @@ func (s *Store) Backup(outputPath string) error {
 	defer zipFile.Close()
 
 	zipWriter := zip.NewWriter(zipFile)
-	defer zipWriter.Close()
+	// 备份完整性：zipWriter.Close 才会 flush 并写入 central directory，
+	// 关闭失败意味着备份损坏，必须返回错误而不是静默成功
+	defer func() {
+		if cerr := zipWriter.Close(); cerr != nil && err == nil {
+			err = fmt.Errorf("failed to finalize backup archive: %w", cerr)
+		}
+	}()
 
 	// 1. 备份数据库文件
 	if err := addFileToZip(zipWriter, s.dbPath, "data/edgeagent.db"); err != nil {
@@ -71,10 +77,17 @@ func (s *Store) Backup(outputPath string) error {
 		return fmt.Errorf("failed to create temp meta file: %w", err)
 	}
 	metaPath := metaFile.Name()
-	metaFile.WriteString(fmt.Sprintf("backup_time: %s\n", time.Now().Format(time.RFC3339)))
-	metaFile.Close()
+	if _, werr := metaFile.WriteString(fmt.Sprintf("backup_time: %s\n", time.Now().Format(time.RFC3339))); werr != nil {
+		metaFile.Close()
+		os.Remove(metaPath)
+		return fmt.Errorf("failed to write backup meta: %w", werr)
+	}
+	if cerr := metaFile.Close(); cerr != nil {
+		os.Remove(metaPath)
+		return fmt.Errorf("failed to close backup meta: %w", cerr)
+	}
 	addFileToZip(zipWriter, metaPath, "backup_meta.txt")
-	os.Remove(metaPath)
+	os.Remove(metaPath) // #nosec G104 -- 清理临时文件失败不影响备份结果
 
 	return nil
 }

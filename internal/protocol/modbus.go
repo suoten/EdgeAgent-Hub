@@ -128,7 +128,7 @@ func (c *ModbusClient) StartPolling() {
 // Stop 停止轮询和连接
 func (c *ModbusClient) Stop() {
 	close(c.stopCh)
-	c.Disconnect()
+	_ = c.Disconnect()
 }
 
 // pollLoop 轮询循环
@@ -150,7 +150,7 @@ func (c *ModbusClient) pollLoop() {
 			envelope, err := c.ReadAll()
 			if err != nil {
 				c.logger.Warnf("Modbus read failed for %s: %v", c.config.DeviceID, err)
-				c.Disconnect()
+				_ = c.Disconnect()
 				continue
 			}
 			if c.handler != nil && envelope != nil {
@@ -220,7 +220,7 @@ func (c *ModbusClient) ReadRegisters(address, quantity uint16, funcCode uint8) (
 	binary.BigEndian.PutUint16(req[8:], address)   // Starting Address
 	binary.BigEndian.PutUint16(req[10:], quantity) // Quantity
 
-	c.conn.SetDeadline(time.Now().Add(c.config.Timeout))
+	_ = c.conn.SetDeadline(time.Now().Add(c.config.Timeout))
 
 	if _, err := c.conn.Write(req); err != nil {
 		return nil, fmt.Errorf("write failed: %w", err)

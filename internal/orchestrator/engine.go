@@ -164,7 +164,7 @@ func (e *Engine) executeRecovered(execution *models.WorkflowExecution, wf *model
 
 	// 持久化最终状态
 	if e.jsManager != nil {
-		e.jsManager.PublishExecutionState(execution)
+		_ = e.jsManager.PublishExecutionState(execution)
 	}
 
 	e.logger.Infof("Recovered execution %s completed (status: %s)", execution.WorkflowID, execution.Status)
@@ -891,10 +891,7 @@ func (e *Engine) StartAutoTrigger() {
 // handleSensorMessage 处理传感器遥测消息并匹配工作流触发器
 func (e *Engine) handleSensorMessage(subject string, payload []byte) {
 	// NATS subject → MQTT topic: edgelite.sensors.vibration.line1 → sensors/vibration/line1
-	topic := subject
-	if strings.HasPrefix(topic, "edgelite.") {
-		topic = strings.TrimPrefix(topic, "edgelite.")
-	}
+	topic := strings.TrimPrefix(subject, "edgelite.")
 	topic = strings.ReplaceAll(topic, ".", "/")
 
 	// 解析载荷

@@ -222,7 +222,7 @@ func (c *OPCUAClient) Disconnect() error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.uaClient != nil {
-		c.uaClient.Close(context.Background())
+		_ = c.uaClient.Close(context.Background())
 		c.uaClient = nil
 	}
 	return nil
@@ -243,7 +243,7 @@ func (c *OPCUAClient) StartPolling() {
 // Stop 停止
 func (c *OPCUAClient) Stop() {
 	close(c.stopCh)
-	c.Disconnect()
+	_ = c.Disconnect()
 }
 
 // pollLoop 轮询循环（gopcua AutoReconnect 处理重连）

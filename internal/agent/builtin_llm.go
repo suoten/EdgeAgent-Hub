@@ -194,7 +194,7 @@ func (l *BuiltinLLM) Chat(message string) (response string, anchored bool) {
 		if len(results) > 0 {
 			var sb strings.Builder
 			for i, r := range results {
-				sb.WriteString(fmt.Sprintf("[%d] %s\n%s\n", i+1, r.Title, r.Content))
+				fmt.Fprintf(&sb, "[%d] %s\n%s\n", i+1, r.Title, r.Content)
 				if i < len(results)-1 {
 					sb.WriteString("\n")
 				}
@@ -253,7 +253,7 @@ func (l *BuiltinLLM) Chat(message string) (response string, anchored bool) {
 		var sb strings.Builder
 		sb.WriteString("根据知识库信息，为您解答如下：\n\n")
 		for i, r := range results {
-			sb.WriteString(fmt.Sprintf("%d. 【%s】\n%s\n", i+1, r.Title, r.Content))
+			fmt.Fprintf(&sb, "%d. 【%s】\n%s\n", i+1, r.Title, r.Content)
 			if i < len(results)-1 {
 				sb.WriteString("\n")
 			}

@@ -155,7 +155,7 @@ func (m *JetStreamManager) RecoverExecutions(handler func(execution *models.Work
 	if err != nil {
 		return fmt.Errorf("failed to pull subscribe: %w", err)
 	}
-	defer m.js.DeleteConsumer(StreamOrchestrator, "recovery-scanner")
+	defer func() { _ = m.js.DeleteConsumer(StreamOrchestrator, "recovery-scanner") }()
 
 	msgs, err := sub.Fetch(100, nats.MaxWait(10*time.Second))
 	if err != nil && err != nats.ErrTimeout {

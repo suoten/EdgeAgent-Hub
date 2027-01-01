@@ -25,7 +25,6 @@ type BLEDeviceConfig struct {
 type BLEClient struct {
 	config   BLEDeviceConfig
 	logger   *logrus.Entry
-	conn     bool
 	mu       sync.RWMutex
 	stopCh   chan struct{}
 	handler  func(deviceID string, envelope models.SensorEnvelope)

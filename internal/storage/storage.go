@@ -12,6 +12,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/edgelite/edgeagent-hub/internal/models"
+	"github.com/sirupsen/logrus"
 )
 
 // Store 是 EdgeAgent Hub 的存储层，使用 SQLite (WAL 模式)
@@ -229,7 +230,13 @@ func (s *Store) GetAlerts(status string, limit, offset int) ([]models.Alert, err
 			return nil, err
 		}
 		a.Anchored = anchored == 1
-		json.Unmarshal([]byte(evidenceJSON), &a.Evidence)
+		// evidence JSON 解析失败不阻塞列表返回，但必须记录（防数据损坏静默丢失）
+		if err := json.Unmarshal([]byte(evidenceJSON), &a.Evidence); err != nil {
+			logger := logrus.StandardLogger()
+			if logger != nil {
+				logger.WithField("alert_id", a.ID).Warnf("parse alert evidence failed: %v", err)
+			}
+		}
 		if ackedAt.Valid {
 			a.AckedAt = &ackedAt.Time
 		}

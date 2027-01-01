@@ -6,7 +6,6 @@ import (
 	"crypto/sha512"
 	"encoding/hex"
 	"fmt"
-	"hash"
 	"strings"
 	"time"
 
@@ -249,7 +248,6 @@ type Desensitizer struct {
 }
 
 type patternReplacer struct {
-	re      *strings.Replacer
 	pattern string
 }
 
@@ -338,9 +336,9 @@ func isNumeric(s string) bool {
 // ── HMAC-SHA512 用于 HS512 JWT ──
 
 // computeHMACSHA512 计算 HMAC-SHA512
+//nolint:unused // 预留给签名类扩展场景（如外部系统 HMAC 凭据校验）
 func computeHMACSHA512(data []byte, secret []byte) string {
-	var h hash.Hash
-	h = hmac.New(sha512.New, secret)
+	h := hmac.New(sha512.New, secret)
 	h.Write(data)
 	return hex.EncodeToString(h.Sum(nil))
 }

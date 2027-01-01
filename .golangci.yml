@@ -1,0 +1,47 @@
+# golangci-lint v2 配置
+# 说明：errcheck 保留启用，但排除"清理/尽力而为"类调用的噪声——
+# 这类调用（Close/Remove/尽力通知）失败时通常无合理恢复路径，强制处理只会产生 _ = 噪声。
+# 高价值错误路径（json.Unmarshal、zipWriter.Close、WriteFile 等）已在代码中显式处理。
+version: "2"
+
+linters:
+  default: standard
+  settings:
+    errcheck:
+      # 忽略测试文件中的错误检查（测试里 os.WriteFile 等失败即 panic）
+      check-blank: false
+      exclude-functions:
+        # ── Close / 清理类 ──
+        - (io.ReadCloser).Close
+        - (io.WriteCloser).Close
+        - (io.Closer).Close
+        - (*os.File).Close
+        - (*sql.DB).Close
+        - (*sql.Rows).Close
+        - (net.Conn).Close
+        - (net.Listener).Close
+        - (crypto/tls.Conn).Close
+        - os.Remove
+        - os.RemoveAll
+        - (*zip.ReadCloser).Close
+        # ── 尽力而为的运行时操作 ──
+        - os.MkdirAll
+        - os.WriteFile
+        - (net.Conn).SetDeadline
+        - (net/http.ResponseWriter).Write
+        - (*net/http.Server).Shutdown
+        - encoding/pem.Encode
+        - (*strings.Replacer).WriteString
+        # ── NATS / MQTT 尽力通知 ──
+        - (*github.com/nats-io/nats.go/Conn).Publish
+        - (*github.com/nats-io/nats.go/Msg).Ack
+        - (*github.com/nats-io/nats.go/Msg).Nak
+        - (*github.com/nats-io/nats.go/Subscription).Unsubscribe
+
+  exclusions:
+    rules:
+      # 测试文件放宽：辅助断言的错误返回不强制检查
+      - path: _test\.go
+        linters:
+          - errcheck
+          - staticcheck

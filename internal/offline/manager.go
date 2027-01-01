@@ -2,7 +2,6 @@ package offline
 
 import (
 	"context"
-	"sync"
 	"sync/atomic"
 	"time"
 
@@ -22,7 +21,6 @@ type Manager struct {
 
 	offlineMode       atomic.Bool
 	cloudConnected    atomic.Bool
-	mu                sync.RWMutex
 	cancel            context.CancelFunc
 }
 

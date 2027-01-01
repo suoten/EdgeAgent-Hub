@@ -796,7 +796,7 @@ func (s *Server) handleLoadModel(c echo.Context) error {
 	}
 
 	// 尝试通过 NATS 通知 sidecar 加载，失败不阻塞（sidecar 可离线）
-	subject := fmt.Sprintf("agent.onnx.load")
+	subject := "agent.onnx.load"
 	payload, _ := json.Marshal(map[string]string{"model_id": req.ModelID, "file_path": req.FilePath})
 	_, natsErr := s.bridge.RequestNATS(subject, payload, 5*time.Second)
 	if natsErr != nil {
@@ -831,7 +831,7 @@ func (s *Server) handleUnloadModel(c echo.Context) error {
 	}
 
 	// 尝试通过 NATS 通知 sidecar 卸载，失败不阻塞
-	subject := fmt.Sprintf("agent.onnx.unload")
+	subject := "agent.onnx.unload"
 	payload, _ := json.Marshal(map[string]string{"model_id": req.ModelID})
 	_, natsErr := s.bridge.RequestNATS(subject, payload, 5*time.Second)
 

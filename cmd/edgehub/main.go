@@ -686,7 +686,7 @@ func main() {
 
 	// 标记启动就绪
 	healthChecker.SetStartupReady(true)
-	logEntry.Infof("EdgeAgent Hub v%s started on %s:%d", version, cfg.Server.Host, cfg.Server.Port)
+	logEntry.Infof("EdgeAgent-Hub v%s started on %s:%d (built %s, commit %s)", version, cfg.Server.Host, cfg.Server.Port, buildTime, gitCommit)
 
 	// Windows 双击启动时自动打开浏览器
 	if runtime.GOOS == "windows" {

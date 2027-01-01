@@ -67,7 +67,7 @@ func (g *GRPCServer) Start() error {
 
 // handleConn 处理 TCP 连接（简化版 gRPC 透传）
 func (g *GRPCServer) handleConn(conn net.Conn) {
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	// 生产环境: 使用 grpc.NewServer() 和 protobuf 服务定义
 	// 此处提供框架，实际 gRPC 服务需要 .proto 定义和生成的代码
 	g.logger.Debugf("gRPC connection from %s", conn.RemoteAddr())
@@ -78,6 +78,6 @@ func (g *GRPCServer) Stop() {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	if g.listener != nil {
-		g.listener.Close()
+		_ = g.listener.Close()
 	}
 }
