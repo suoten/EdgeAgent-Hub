@@ -26,7 +26,7 @@ func (m *Manager) ScheduleDelayedActivation(task *models.OTATask, config Delayed
 	if !config.Enabled {
 		// 不启用延迟激活，立即切换
 		m.logger.Infof("Delayed activation disabled, switching immediately for %s", task.ModelName)
-		m.SwitchPartition()
+		_ = m.SwitchPartition()
 		return
 	}
 
@@ -43,7 +43,7 @@ func (m *Manager) ScheduleDelayedActivation(task *models.OTATask, config Delayed
 			if now.After(maintenanceStart) && now.Before(maintenanceEnd) {
 				m.logger.Infof("Maintenance window reached, activating %s v%s", task.ModelName, task.Version)
 				if config.AutoActivate {
-					m.SwitchPartition()
+					_ = m.SwitchPartition()
 				}
 				return
 			}

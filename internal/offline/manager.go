@@ -162,12 +162,12 @@ func (m *Manager) retransmit() {
 		if err != nil {
 			m.logger.Errorf("Failed to retransmit message %d: %v", msg.ID, err)
 			if msg.Retries >= m.maxRetries {
-				m.store.MarkOfflineFailed(msg.ID)
+				_ = m.store.MarkOfflineFailed(msg.ID)
 			} else {
-				m.store.IncrementOfflineRetry(msg.ID)
+				_ = m.store.IncrementOfflineRetry(msg.ID)
 			}
 		} else {
-			m.store.MarkOfflineSent(msg.ID)
+			_ = m.store.MarkOfflineSent(msg.ID)
 			m.logger.Debugf("Retransmitted message %d to %s", msg.ID, msg.Topic)
 		}
 	}

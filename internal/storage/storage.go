@@ -58,7 +58,7 @@ func New(dbPath string, walMode bool, maxConns, retentionDays, auditRetentionDay
 	}
 
 	if err := s.migrate(); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, fmt.Errorf("failed to migrate database: %w", err)
 	}
 
@@ -215,7 +215,7 @@ func (s *Store) GetAlerts(status string, limit, offset int) ([]models.Alert, err
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var alerts []models.Alert
 	for rows.Next() {
@@ -308,7 +308,7 @@ func (s *Store) GetAuditLogs(limit, offset int, startTime, endTime *time.Time) (
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var entries []models.AuditEntry
 	for rows.Next() {
@@ -358,7 +358,7 @@ func (s *Store) DequeueOffline(limit int) ([]models.QueuedMessage, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var msgs []models.QueuedMessage
 	for rows.Next() {
@@ -438,7 +438,7 @@ func (s *Store) ListUsers() ([]models.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var users []models.User
 	for rows.Next() {
@@ -479,7 +479,7 @@ func (s *Store) ListModels() ([]models.ModelInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var modelsList []models.ModelInfo
 	for rows.Next() {
@@ -563,7 +563,7 @@ func (s *Store) GetTSData(deviceID, metricName string, limit int) ([]map[string]
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var results []map[string]any
 	for rows.Next() {
@@ -603,7 +603,7 @@ func (s *Store) ListWorkflows() ([]map[string]any, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var results []map[string]any
 	for rows.Next() {
@@ -660,7 +660,7 @@ func (s *Store) ListOTATasks(limit int) ([]models.OTATask, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 
 	var tasks []models.OTATask
 	for rows.Next() {

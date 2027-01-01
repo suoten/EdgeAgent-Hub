@@ -326,14 +326,14 @@ func (s *Server) handleLogin(c echo.Context) error {
 	user, err := s.store.GetUser(req.Username)
 	if err != nil {
 		s.loginProtector.RecordFailure(req.Username)
-		s.store.RecordLoginAttempt(req.Username, c.RealIP(), false)
+		_ = s.store.RecordLoginAttempt(req.Username, c.RealIP(), false)
 		return c.JSON(http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 	}
 
 	// 验证密码
 	if !security.CheckPassword(req.Password, user.PasswordHash) {
 		s.loginProtector.RecordFailure(req.Username)
-		s.store.RecordLoginAttempt(req.Username, c.RealIP(), false)
+		_ = s.store.RecordLoginAttempt(req.Username, c.RealIP(), false)
 		return c.JSON(http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 	}
 
@@ -349,11 +349,11 @@ func (s *Server) handleLogin(c echo.Context) error {
 	}
 
 	s.loginProtector.RecordSuccess(req.Username)
-	s.store.RecordLoginAttempt(req.Username, c.RealIP(), true)
-	s.store.UpdateLastLogin(user.Username)
+	_ = s.store.RecordLoginAttempt(req.Username, c.RealIP(), true)
+	_ = s.store.UpdateLastLogin(user.Username)
 
 	// 审计日志
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     user.Username,
 		Action:    "login",
@@ -415,7 +415,7 @@ func (s *Server) handleLogout(c echo.Context) error {
 			username = claims.Username
 		}
 		s.tokenRevocation.RevokeToken(parts[1], expiry)
-		s.store.SaveAudit(&models.AuditEntry{
+		_ = s.store.SaveAudit(&models.AuditEntry{
 			Timestamp: time.Now(),
 			Actor:     username,
 			Action:    "auth:logout",
@@ -516,7 +516,7 @@ func (s *Server) handleUploadModel(c echo.Context) error {
 		_, natsErr := s.bridge.RequestNATS(subject, payload, 5*time.Second)
 		if natsErr != nil {
 			// sidecar 离线，数据库层面已加载
-			s.store.SaveAudit(&models.AuditEntry{
+			_ = s.store.SaveAudit(&models.AuditEntry{
 				Timestamp: time.Now(),
 				Actor:     getUsername(c),
 				Action:    "model:upload",
@@ -909,7 +909,7 @@ func (s *Server) handleCreateWorkflow(c echo.Context) error {
 
 	// 持久化
 	data, _ := json.Marshal(wf)
-	s.store.SaveWorkflow(wf.Name, data)
+	_ = s.store.SaveWorkflow(wf.Name, data)
 
 	return c.JSON(http.StatusCreated, wf)
 }
@@ -924,7 +924,7 @@ func (s *Server) handleUpdateWorkflow(c echo.Context) error {
 	s.orchestrator.AddWorkflow(&wf)
 
 	data, _ := json.Marshal(wf)
-	s.store.SaveWorkflow(name, data)
+	_ = s.store.SaveWorkflow(name, data)
 
 	return c.JSON(http.StatusOK, wf)
 }
@@ -1119,7 +1119,7 @@ func (s *Server) handleKnowledgeUpload(c echo.Context) error {
 	// 通过 NATS 通知 RAG 服务索引文档
 	subject := "agent.rag.index"
 	payload, _ := json.Marshal(map[string]string{"file_path": dst})
-	s.bridge.PublishNATS(subject, payload)
+	_ = s.bridge.PublishNATS(subject, payload)
 
 	return c.JSON(http.StatusCreated, map[string]string{"status": "uploaded", "file": filepath.Base(file.Filename)})
 }
@@ -1210,7 +1210,7 @@ func (s *Server) handleOTAApply(c echo.Context) error {
 		tasks, _ := s.otaManager.ListTasks(100)
 		for _, t := range tasks {
 			if t.ID == req.TaskID {
-				s.otaManager.ApplyUpdate(context.Background(), &t, req.DownloadURL)
+				_ = s.otaManager.ApplyUpdate(context.Background(), &t, req.DownloadURL)
 				break
 			}
 		}

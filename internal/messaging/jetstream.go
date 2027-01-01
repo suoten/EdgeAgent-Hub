@@ -166,7 +166,7 @@ func (m *JetStreamManager) RecoverExecutions(handler func(execution *models.Work
 		var exec models.WorkflowExecution
 		if err := json.Unmarshal(msg.Data, &exec); err != nil {
 			m.logger.Warnf("Failed to unmarshal execution state: %v", err)
-			msg.Nak()
+			_ = msg.Nak()
 			continue
 		}
 
@@ -174,7 +174,7 @@ func (m *JetStreamManager) RecoverExecutions(handler func(execution *models.Work
 			m.logger.Infof("Recovering incomplete execution: %s (workflow: %s)", exec.WorkflowID, exec.WorkflowName)
 			handler(&exec)
 		}
-		msg.Ack()
+		_ = msg.Ack()
 	}
 
 	return nil

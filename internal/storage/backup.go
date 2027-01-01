@@ -54,7 +54,7 @@ func (s *Store) Backup(outputPath string) (err error) {
 			if !entry.IsDir() {
 				path := filepath.Join(workflowDir, entry.Name())
 				zipPath := filepath.Join("workflows", entry.Name())
-				addFileToZip(zipWriter, path, zipPath)
+				_ = addFileToZip(zipWriter, path, zipPath)
 			}
 		}
 	}
@@ -66,7 +66,7 @@ func (s *Store) Backup(outputPath string) (err error) {
 			if !entry.IsDir() {
 				path := filepath.Join(knowledgeDir, entry.Name())
 				zipPath := filepath.Join("knowledge", entry.Name())
-				addFileToZip(zipWriter, path, zipPath)
+				_ = addFileToZip(zipWriter, path, zipPath)
 			}
 		}
 	}
@@ -77,7 +77,7 @@ func (s *Store) Backup(outputPath string) (err error) {
 		return fmt.Errorf("failed to create temp meta file: %w", err)
 	}
 	metaPath := metaFile.Name()
-	if _, werr := metaFile.WriteString(fmt.Sprintf("backup_time: %s\n", time.Now().Format(time.RFC3339))); werr != nil {
+	if _, werr := fmt.Fprintf(metaFile, "backup_time: %s\n", time.Now().Format(time.RFC3339)); werr != nil {
 		metaFile.Close()
 		os.Remove(metaPath)
 		return fmt.Errorf("failed to write backup meta: %w", werr)
@@ -86,7 +86,7 @@ func (s *Store) Backup(outputPath string) (err error) {
 		os.Remove(metaPath)
 		return fmt.Errorf("failed to close backup meta: %w", cerr)
 	}
-	addFileToZip(zipWriter, metaPath, "backup_meta.txt")
+	_ = addFileToZip(zipWriter, metaPath, "backup_meta.txt")
 	os.Remove(metaPath) // #nosec G104 -- 清理临时文件失败不影响备份结果
 
 	return nil
@@ -98,7 +98,7 @@ func (s *Store) Restore(backupPath, targetDir string) error {
 	if err != nil {
 		return fmt.Errorf("failed to open backup: %w", err)
 	}
-	defer zipReader.Close()
+	defer func() { _ = zipReader.Close() }()
 
 	for _, file := range zipReader.File {
 		targetPath := filepath.Join(targetDir, file.Name) // #nosec G305 -- file.Name 随后经 isPathSafe 校验，非法路径直接跳过

@@ -116,7 +116,7 @@ func (c *CLI) runSelfTest(args []string) int {
 		allPass = false
 	} else {
 		fmt.Println("✓ PASS")
-		defer store.Close()
+		defer func() { _ = store.Close() }()
 	}
 
 	// 3. NATS 连接检查
@@ -237,7 +237,7 @@ func (c *CLI) runInit(args []string) int {
 		fmt.Printf("✗ FAIL: %v\n", err)
 		return 1
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	fmt.Println("✓ OK")
 
 	// 创建默认管理员（SEC-03: 生成随机强密码替代 admin123 弱口令）
@@ -326,7 +326,7 @@ func (c *CLI) modelList() int {
 		fmt.Fprintf(os.Stderr, "Failed to open store: %v\n", err)
 		return 1
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 
 	models, err := store.ListModels()
 	if err != nil {

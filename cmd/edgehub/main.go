@@ -296,7 +296,7 @@ func main() {
 	defer oomMgr.Stop()
 
 	// ARCH-06: OOM 管理器读取 Sidecar 上报的真实内存占用（心跳驱动）
-	bridge.SubscribeNATS("sidecar.heartbeat", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("sidecar.heartbeat", func(msg *nats.Msg) {
 		var hb struct {
 			Service string           `json:"service"`
 			RSSMB   int64            `json:"rss_mb"`
@@ -314,7 +314,7 @@ func main() {
 
 	// ── Sidecar 心跳跟踪（ARCH-03: 检测 Python Sidecar 在线状态，优先路由到真实模型）──
 	sidecarTracker := newSidecarTracker(30 * time.Second)
-	bridge.SubscribeNATS("sidecar.heartbeat", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("sidecar.heartbeat", func(msg *nats.Msg) {
 		sidecarTracker.update(msg.Data)
 	})
 
@@ -537,11 +537,11 @@ func main() {
 		// 5. 发布到 NATS
 		subject := fmt.Sprintf("edgelite.sensors.%s", deviceID)
 		data, _ := json.Marshal(processed)
-		bridge.PublishNATS(subject, data)
+		_ = bridge.PublishNATS(subject, data)
 
 		// 6. 持久化到 JetStream
 		if jsManager != nil {
-			jsManager.PublishSensorData(processed)
+			_ = jsManager.PublishSensorData(processed)
 		}
 
 		// 更新消息计数器
@@ -628,7 +628,7 @@ func main() {
 			// 复用协议管理器的数据回调
 			protoMgr.PublishEnvelope(deviceID, envelope)
 		})
-		webhookReceiver.Start()
+		_ = webhookReceiver.Start()
 		defer webhookReceiver.Stop()
 		logEntry.Infof("HTTP Webhook receiver started on %s%s", cfg.Protocols.Webhook.ListenAddr, cfg.Protocols.Webhook.Path)
 	}
@@ -929,11 +929,11 @@ func mtlsTLSConfig(mtlsManager *security.MTLSCertManager, clientAuth string) (*t
 // 这样工作流调用 template.fallback_alert 和 notify.multi_channel 时能得到响应
 func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store, registry *agent.Registry, llm *agent.BuiltinLLM, sidecar *sidecarTracker, cfg *config.Config, logger *logrus.Entry) {
 	// 模板告警智能体：接收输入，生成告警消息并存入数据库
-	bridge.SubscribeNATS("agent.template.fallback_alert.invoke", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.template.fallback_alert.invoke", func(msg *nats.Msg) {
 		var input map[string]any
 		if err := json.Unmarshal(msg.Data, &input); err != nil {
 			resp, _ := json.Marshal(map[string]any{"error": "invalid input"})
-			msg.Respond(resp)
+			_ = msg.Respond(resp)
 			return
 		}
 
@@ -957,7 +957,7 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			Anchored:  false,
 			CreatedAt: time.Now(),
 		}
-		store.SaveAlert(alert)
+		_ = store.SaveAlert(alert)
 
 		resp, _ := json.Marshal(map[string]any{
 			"alert_id":  alert.ID,
@@ -965,7 +965,7 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			"severity":  string(severity),
 			"anchored":  false,
 		})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: template.fallback_alert")
 
@@ -976,7 +976,7 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 		var input map[string]any
 		if err := json.Unmarshal(msg.Data, &input); err != nil {
 			resp, _ := json.Marshal(map[string]any{"error": "invalid input"})
-			msg.Respond(resp)
+			_ = msg.Respond(resp)
 			return
 		}
 
@@ -1101,7 +1101,7 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 		}
 
 		// 记录审计日志
-		store.SaveAudit(&models.AuditEntry{
+		_ = store.SaveAudit(&models.AuditEntry{
 			Timestamp: time.Now(),
 			Actor:     "system",
 			Action:    "notify:send",
@@ -1144,7 +1144,10 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 		}
 
 		var input map[string]any
-		json.Unmarshal(msg.Data, &input)
+		if err := json.Unmarshal(msg.Data, &input); err != nil {
+			logrus.WithField("subject", msg.Subject).Warnf("auto trigger: invalid sensor payload: %v", err)
+			return
+		}
 
 		sensorData, _ := input["sensor_data"]
 		anomalyResult, _ := input["anomaly_result"]
@@ -1184,7 +1187,10 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 		}
 
 		var req models.ChatRequest
-		json.Unmarshal(msg.Data, &req)
+		if err := json.Unmarshal(msg.Data, &req); err != nil {
+			logrus.WithField("subject", msg.Subject).Warnf("llm.chat: invalid request payload: %v", err)
+			return
+		}
 
 		answer, anchored := llm.Chat(req.Message)
 
@@ -1206,7 +1212,10 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 		}
 
 		var req map[string]string
-		json.Unmarshal(msg.Data, &req)
+		if err := json.Unmarshal(msg.Data, &req); err != nil {
+			logrus.WithField("subject", msg.Subject).Warnf("rag.search: invalid request payload: %v", err)
+			return
+		}
 		query := req["query"]
 
 		results := llm.Search(query, 5)

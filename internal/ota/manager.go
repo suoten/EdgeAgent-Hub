@@ -143,7 +143,7 @@ func (m *Manager) CheckUpdate(ctx context.Context, modelName, version string) (*
 // DownloadAndVerify 下载模型并验证完整性
 func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, downloadURL string) error {
 	task.Status = models.OTAStatusDownloading
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	// 确保目标分区目录存在
 	targetDir := m.PartitionDir(task.TargetPartition)
@@ -156,14 +156,14 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = err.Error()
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	file, err := os.Create(filePath)
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("failed to create file: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	defer file.Close()
@@ -191,7 +191,7 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 
 	if resp.StatusCode != http.StatusOK {
 		// 消费响应体以便连接复用（限制读取量防止超大错误响应）
-		io.CopyN(io.Discard, resp.Body, 1<<20)
+		_, _ = io.CopyN(io.Discard, resp.Body, 1<<20)
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download failed: HTTP %d", resp.StatusCode)
 		m.store.SaveOTATask(task)
@@ -424,7 +424,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if existingSize > 0 && resp.StatusCode == http.StatusPartialContent {
 		// 断点续传成功
 	} else if resp.StatusCode != http.StatusOK {
-		io.CopyN(io.Discard, resp.Body, 1<<20)
+		_, _ = io.CopyN(io.Discard, resp.Body, 1<<20)
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download failed: HTTP %d", resp.StatusCode)
 		m.store.SaveOTATask(task)
@@ -446,7 +446,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if existingSize > 0 {
 		existingFile, err := os.Open(filePath)
 		if err == nil {
-			io.Copy(fullHasher, existingFile)
+			_, _ = io.Copy(fullHasher, existingFile)
 			existingFile.Close()
 		}
 	}

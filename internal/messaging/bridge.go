@@ -269,7 +269,7 @@ func (b *Bridge) Close() {
 
 	b.mu.Lock()
 	for _, sub := range b.natsSubs {
-		sub.Unsubscribe()
+		_ = sub.Unsubscribe()
 	}
 	b.natsSubs = nil
 	b.mu.Unlock()
