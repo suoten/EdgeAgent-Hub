@@ -19,7 +19,7 @@ type BuiltinLLM struct {
 
 	// 远程 LLM API 客户端 (可选)
 	// BUG-09: 使用 apiMu 读写锁保护，避免热更新配置时 data race
-	apiMu    sync.RWMutex
+	apiMu     sync.RWMutex
 	apiClient *LLMApiClient
 
 	// StatusProvider 提供真实的系统组件状态（UX-02: 状态不再硬编码）
@@ -285,10 +285,10 @@ func (l *BuiltinLLM) Chat(message string) (response string, anchored bool) {
 		// UX-02: API 失败时明确告知降级原因
 		return fmt.Sprintf("云端 LLM API 调用失败（%v），已降级为离线规则引擎回答。\n\n%s", err,
 			fmt.Sprintf("您好，我是 EdgeAgent Hub 智能助手。您的问题是「%s」。\n\n"+
-			"目前我的知识库中暂未收录此问题的直接答案，建议您：\n"+
-			"1. 前往「知识库」页面上传相关文档\n"+
-			"2. 尝试用更具体的关键词提问（如：振动异常、功率预测、温度告警、电流过载、管道压力）\n"+
-			"3. 在「模型管理」中检查 LLM API 配置并点击「测试连接」", message)), false
+				"目前我的知识库中暂未收录此问题的直接答案，建议您：\n"+
+				"1. 前往「知识库」页面上传相关文档\n"+
+				"2. 尝试用更具体的关键词提问（如：振动异常、功率预测、温度告警、电流过载、管道压力）\n"+
+				"3. 在「模型管理」中检查 LLM API 配置并点击「测试连接」", message)), false
 	}
 
 	return fmt.Sprintf("您好，我是 EdgeAgent Hub 智能助手。您的问题是「%s」。\n\n"+

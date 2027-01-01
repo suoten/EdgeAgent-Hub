@@ -45,12 +45,12 @@ type WebhookPayload struct {
 }
 
 type AlertPayload struct {
-	Type        string   `json:"type"`
-	Severity    string   `json:"severity"`
-	Confidence  float64  `json:"confidence"`
-	Message     string   `json:"message"`
-	Anchored    bool     `json:"anchored"`
-	Evidence    map[string]any `json:"evidence"`
+	Type       string         `json:"type"`
+	Severity   string         `json:"severity"`
+	Confidence float64        `json:"confidence"`
+	Message    string         `json:"message"`
+	Anchored   bool           `json:"anchored"`
+	Evidence   map[string]any `json:"evidence"`
 }
 
 // SendWebhook 发送 Webhook 通知
@@ -171,9 +171,9 @@ func (d *DingTalkNotifier) Send(ctx context.Context, title, text string) error {
 
 // SMSNotifier SMS 通知器
 type SMSNotifier struct {
-	apiKey string
-	apiURL string
-	logger *logrus.Entry
+	apiKey     string
+	apiURL     string
+	logger     *logrus.Entry
 	httpClient *http.Client
 }
 
@@ -183,9 +183,9 @@ func NewSMSNotifier(apiKey, apiURL string, logger *logrus.Entry) *SMSNotifier {
 		return nil
 	}
 	return &SMSNotifier{
-		apiKey: apiKey,
-		apiURL: apiURL,
-		logger: logger,
+		apiKey:     apiKey,
+		apiURL:     apiURL,
+		logger:     logger,
 		httpClient: &http.Client{Timeout: 10 * time.Second},
 	}
 }

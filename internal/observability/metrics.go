@@ -30,18 +30,18 @@ type Metrics struct {
 	ModelMemoryBytes *prometheus.GaugeVec
 
 	// 编排引擎
-	WorkflowActiveCount   prometheus.Gauge
-	WorkflowDuration      *prometheus.HistogramVec
-	WorkflowFailureRate   prometheus.Counter
+	WorkflowActiveCount prometheus.Gauge
+	WorkflowDuration    *prometheus.HistogramVec
+	WorkflowFailureRate prometheus.Counter
 
 	// 协议接入
 	MessagesInPerSec  prometheus.Counter
 	MessagesOutPerSec prometheus.Counter
 
 	// 系统资源
-	CPUUsagePercent   prometheus.Gauge
-	MemoryUsageBytes  prometheus.Gauge
-	DiskUsagePercent  prometheus.Gauge
+	CPUUsagePercent  prometheus.Gauge
+	MemoryUsageBytes prometheus.Gauge
+	DiskUsagePercent prometheus.Gauge
 
 	// 网络状态
 	CloudConnected prometheus.Gauge
@@ -280,10 +280,10 @@ func (h *HealthChecker) Startup() map[string]any {
 
 // SystemCollector 系统指标采集器
 type SystemCollector struct {
-	metrics   *Metrics
-	interval  time.Duration
-	logger    *logrus.Entry
-	cancel    context.CancelFunc
+	metrics  *Metrics
+	interval time.Duration
+	logger   *logrus.Entry
+	cancel   context.CancelFunc
 }
 
 // NewSystemCollector 创建系统指标采集器

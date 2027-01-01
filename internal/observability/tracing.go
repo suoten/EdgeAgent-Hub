@@ -11,14 +11,14 @@ import (
 
 // Span 链路追踪 span
 type Span struct {
-	TraceID   string                 `json:"trace_id"`
-	SpanID    string                 `json:"span_id"`
-	ParentID  string                 `json:"parent_id,omitempty"`
-	Name      string                 `json:"name"`
-	StartTime time.Time              `json:"start_time"`
-	EndTime   *time.Time             `json:"end_time,omitempty"`
-	Tags      map[string]string      `json:"tags,omitempty"`
-	Status    string                 `json:"status"` // ok / error
+	TraceID   string            `json:"trace_id"`
+	SpanID    string            `json:"span_id"`
+	ParentID  string            `json:"parent_id,omitempty"`
+	Name      string            `json:"name"`
+	StartTime time.Time         `json:"start_time"`
+	EndTime   *time.Time        `json:"end_time,omitempty"`
+	Tags      map[string]string `json:"tags,omitempty"`
+	Status    string            `json:"status"` // ok / error
 }
 
 // Tracer 链路追踪器（轻量级实现）

@@ -18,7 +18,7 @@ import (
 // MQTT 消息自动桥接到 NATS subject (如 sensors/vibration/line1 → edgelite.sensors.vibration.line1)
 // NATS 智能体响应可选择性桥接回 MQTT
 type Bridge struct {
-	natsConn *nats.Conn
+	natsConn   *nats.Conn
 	mqttClient mqtt.Client
 	logger     *logrus.Entry
 
@@ -32,10 +32,10 @@ type Bridge struct {
 	messagesOut atomic.Int64
 
 	// 订阅管理
-	natsSubs   []*nats.Subscription
-	mu         sync.RWMutex
-	ctx        context.Context
-	cancel     context.CancelFunc
+	natsSubs []*nats.Subscription
+	mu       sync.RWMutex
+	ctx      context.Context
+	cancel   context.CancelFunc
 }
 
 // NewBridge 创建新的 MQTT-NATS 桥接器
@@ -146,6 +146,7 @@ func (b *Bridge) bridgeMQTTToNATS(topic string, payload []byte) {
 }
 
 // bridgeNATSToMQTT 将 NATS 消息桥接回 MQTT
+//
 //nolint:unused // 双向桥接预留：由 natsToMQTTEnabled 配置控制，当前默认关闭
 func (b *Bridge) bridgeNATSToMQTT(subject string, payload []byte) {
 	if !b.natsToMQTTEnabled {

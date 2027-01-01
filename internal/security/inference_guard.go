@@ -9,15 +9,15 @@ import (
 
 // InputRange 输入数据范围约束
 type InputRange struct {
-	Min     float64 `json:"min"`
-	Max     float64 `json:"max"`
+	Min      float64 `json:"min"`
+	Max      float64 `json:"max"`
 	Deadband float64 `json:"deadband"` // 变化量超过此值视为可疑
 }
 
 // InferenceGuard 推理投毒防护
 type InferenceGuard struct {
-	ranges  map[string]map[string]InputRange // deviceID -> metricName -> range
-	logger  *logrus.Entry
+	ranges map[string]map[string]InputRange // deviceID -> metricName -> range
+	logger *logrus.Entry
 }
 
 // NewInferenceGuard 创建推理防护器
@@ -154,7 +154,7 @@ func stripHTMLTags(s string) string {
 
 // ModelEncryption 模型文件加密存储
 type ModelEncryption struct {
-	key []byte
+	key    []byte
 	logger *logrus.Entry
 }
 

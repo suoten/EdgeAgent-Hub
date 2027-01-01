@@ -18,11 +18,11 @@ import (
 
 // WebhookConfig HTTP Webhook 南向接入配置
 type WebhookConfig struct {
-	ListenAddr  string   `yaml:"listen_addr" json:"listen_addr"`   // 127.0.0.1:50060
-	Path        string   `yaml:"path" json:"path"`                 // /webhook/data
-	AllowedIPs  []string `yaml:"allowed_ips" json:"allowed_ips"`   // IP/CIDR 白名单
-	AuthHeader  string   `yaml:"auth_header" json:"auth_header"`   // X-Webhook-Key
-	AuthSecret  string   `yaml:"auth_secret" json:"auth_secret"`   // 共享密钥
+	ListenAddr string   `yaml:"listen_addr" json:"listen_addr"` // 127.0.0.1:50060
+	Path       string   `yaml:"path" json:"path"`               // /webhook/data
+	AllowedIPs []string `yaml:"allowed_ips" json:"allowed_ips"` // IP/CIDR 白名单
+	AuthHeader string   `yaml:"auth_header" json:"auth_header"` // X-Webhook-Key
+	AuthSecret string   `yaml:"auth_secret" json:"auth_secret"` // 共享密钥
 }
 
 // WebhookReceiver HTTP Webhook 南向接收器
@@ -174,7 +174,7 @@ func (w *WebhookReceiver) handleWebhook(rw http.ResponseWriter, req *http.Reques
 // parseRawPayload 将原始 JSON 解析为 SensorEnvelope
 func (w *WebhookReceiver) parseRawPayload(raw map[string]any) models.SensorEnvelope {
 	envelope := models.SensorEnvelope{
-		Metrics:  make(map[string]float64),
+		Metrics: make(map[string]float64),
 		Metadata: models.EnvelopeMetadata{
 			Extra: make(map[string]any),
 		},

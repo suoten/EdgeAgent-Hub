@@ -13,26 +13,26 @@ import (
 // ONVIFDeviceConfig ONVIF 摄像头配置
 type ONVIFDeviceConfig struct {
 	DeviceID     string        `yaml:"device_id" json:"device_id"`
-	URL          string        `yaml:"url" json:"url"`             // http://192.168.1.100/onvif/device_service
+	URL          string        `yaml:"url" json:"url"` // http://192.168.1.100/onvif/device_service
 	Username     string        `yaml:"username" json:"username"`
 	Password     string        `yaml:"password" json:"password"`
 	Timeout      time.Duration `yaml:"timeout" json:"timeout"`
 	PollInterval time.Duration `yaml:"poll_interval" json:"poll_interval"`
 	// PTZ 控制
-	HasPTZ       bool          `yaml:"has_ptz" json:"has_ptz"`
+	HasPTZ bool `yaml:"has_ptz" json:"has_ptz"`
 	// 视频流
-	RTSPURL      string        `yaml:"rtsp_url" json:"rtsp_url"`
+	RTSPURL string `yaml:"rtsp_url" json:"rtsp_url"`
 }
 
 // ONVIFClient ONVIF 摄像头客户端
 // 生产环境可链接 github.com/usepool/onvif 或 gosoap
 type ONVIFClient struct {
-	config    ONVIFDeviceConfig
-	logger    *logrus.Entry
-	mu        sync.RWMutex
-	stopCh    chan struct{}
-	handler   func(deviceID string, envelope models.SensorEnvelope)
-	connected bool
+	config     ONVIFDeviceConfig
+	logger     *logrus.Entry
+	mu         sync.RWMutex
+	stopCh     chan struct{}
+	handler    func(deviceID string, envelope models.SensorEnvelope)
+	connected  bool
 	httpClient *http.Client
 }
 

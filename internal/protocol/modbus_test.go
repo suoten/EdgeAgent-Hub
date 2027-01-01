@@ -72,13 +72,13 @@ func TestDecodeRegister_ScaleOffset(t *testing.T) {
 func TestModbusRequestEncoding(t *testing.T) {
 	// 验证 Modbus 请求帧编码
 	req := make([]byte, 12)
-	binary.BigEndian.PutUint16(req[0:], 1)       // Transaction ID
-	binary.BigEndian.PutUint16(req[2:], 0)       // Protocol ID
-	binary.BigEndian.PutUint16(req[4:], 6)       // Length
-	req[6] = 1                                   // Unit ID
-	req[7] = 0x03                                // FuncCode: Read Holding Registers
-	binary.BigEndian.PutUint16(req[8:], 100)     // Address
-	binary.BigEndian.PutUint16(req[10:], 2)      // Quantity
+	binary.BigEndian.PutUint16(req[0:], 1)   // Transaction ID
+	binary.BigEndian.PutUint16(req[2:], 0)   // Protocol ID
+	binary.BigEndian.PutUint16(req[4:], 6)   // Length
+	req[6] = 1                               // Unit ID
+	req[7] = 0x03                            // FuncCode: Read Holding Registers
+	binary.BigEndian.PutUint16(req[8:], 100) // Address
+	binary.BigEndian.PutUint16(req[10:], 2)  // Quantity
 
 	// 验证编码
 	if binary.BigEndian.Uint16(req[0:2]) != 1 {

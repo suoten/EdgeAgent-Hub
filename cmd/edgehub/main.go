@@ -25,8 +25,8 @@ import (
 	"github.com/edgelite/edgeagent-hub/internal/learning"
 	"github.com/edgelite/edgeagent-hub/internal/messaging"
 	"github.com/edgelite/edgeagent-hub/internal/models"
-	"github.com/edgelite/edgeagent-hub/internal/offline"
 	"github.com/edgelite/edgeagent-hub/internal/observability"
+	"github.com/edgelite/edgeagent-hub/internal/offline"
 	"github.com/edgelite/edgeagent-hub/internal/orchestrator"
 	"github.com/edgelite/edgeagent-hub/internal/ota"
 	"github.com/edgelite/edgeagent-hub/internal/protocol"
@@ -134,7 +134,7 @@ func main() {
 	if err != nil {
 		logEntry.Fatalf("Failed to initialize storage: %v", err)
 	}
-	defer store.Close()
+	defer func() { _ = store.Close() }()
 	logEntry.Info("Storage initialized")
 
 	// ── 启动内嵌 MQTT broker（SEC-07: 默认仅绑定本机；expose_lan 时绑定所有网卡并强制认证）──
@@ -321,11 +321,11 @@ func main() {
 	// UX-02: 内置 LLM 的状态回答来自真实探针
 	builtinLLM.StatusProvider = func() map[string]string {
 		status := map[string]string{
-			"nats":  ternaryStr(bridge.IsNATSConnected(), "已连接", "未连接"),
-			"mqtt":  ternaryStr(bridge.IsMQTTConnected(), "已连接", "未连接"),
-			"onnx":  ternaryStr(sidecarTracker.isOnline("onnx"), "可用 (Sidecar 在线)", "不可用 (Sidecar 离线)"),
+			"nats":        ternaryStr(bridge.IsNATSConnected(), "已连接", "未连接"),
+			"mqtt":        ternaryStr(bridge.IsMQTTConnected(), "已连接", "未连接"),
+			"onnx":        ternaryStr(sidecarTracker.isOnline("onnx"), "可用 (Sidecar 在线)", "不可用 (Sidecar 离线)"),
 			"llm_sidecar": ternaryStr(sidecarTracker.isOnline("llm"), "在线 (本地模型)", "离线"),
-			"workflow": "正常运行",
+			"workflow":    "正常运行",
 		}
 		return status
 	}
@@ -656,18 +656,18 @@ func main() {
 	}
 	if len(corsOrigins) > 0 && !hasWildcard {
 		e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-			AllowOrigins: corsOrigins,
-			AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowHeaders: []string{"Content-Type", "Authorization", "X-Requested-With"},
+			AllowOrigins:     corsOrigins,
+			AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowHeaders:     []string{"Content-Type", "Authorization", "X-Requested-With"},
 			AllowCredentials: true,
 		}))
 		logEntry.Infof("CORS enabled for origins: %v", corsOrigins)
 	} else if hasWildcard && len(corsOrigins) > 1 {
 		// 列表中包含 * 但还有其他项：去掉 * 仅保留白名单，且禁用凭证
 		e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
-			AllowOrigins: corsOrigins,
-			AllowMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
-			AllowHeaders: []string{"Content-Type", "Authorization", "X-Requested-With"},
+			AllowOrigins:     corsOrigins,
+			AllowMethods:     []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowHeaders:     []string{"Content-Type", "Authorization", "X-Requested-With"},
 			AllowCredentials: false,
 		}))
 		logEntry.Warnf("CORS: wildcard found in origins, credentials disabled for safety: %v", corsOrigins)
@@ -863,9 +863,9 @@ func seedDefaultModels(store *storage.Store, logger *logrus.Entry) {
 // Python 独占 agent.onnx.inference.invoke 并发布心跳；Go 在 LLM 类请求上
 // 检测到 Sidecar 在线时转发给 sidecar.llm.* 专用主题，离线时降级内置规则引擎
 type sidecarTracker struct {
-	mu        sync.RWMutex
-	lastSeen  map[string]time.Time // service → 最后心跳时间
-	maxAge    time.Duration
+	mu       sync.RWMutex
+	lastSeen map[string]time.Time // service → 最后心跳时间
+	maxAge   time.Duration
 }
 
 func newSidecarTracker(maxAge time.Duration) *sidecarTracker {
@@ -960,10 +960,10 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 		_ = store.SaveAlert(alert)
 
 		resp, _ := json.Marshal(map[string]any{
-			"alert_id":  alert.ID,
-			"message":   alertMsg,
-			"severity":  string(severity),
-			"anchored":  false,
+			"alert_id": alert.ID,
+			"message":  alertMsg,
+			"severity": string(severity),
+			"anchored": false,
 		})
 		_ = msg.Respond(resp)
 	})
@@ -972,7 +972,7 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 	// 多渠道通知智能体（ARCH-05: 真实发送 Webhook/钉钉/短信，未配置的渠道诚实返回 skipped）
 	// ARCH-02: ONNX 推理智能体不再由 Go 订阅——Python Sidecar 独占 agent.onnx.inference.invoke，
 	// Sidecar 离线时 NATS 请求超时，编排器返回友好的启动指引错误
-	bridge.SubscribeNATS("agent.notify.multi_channel.invoke", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.notify.multi_channel.invoke", func(msg *nats.Msg) {
 		var input map[string]any
 		if err := json.Unmarshal(msg.Data, &input); err != nil {
 			resp, _ := json.Marshal(map[string]any{"error": "invalid input"})
@@ -1116,29 +1116,29 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			"channels": channelStatus,
 			"message":  message,
 		})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: notify.multi_channel (real delivery)")
 
 	// 视觉确认智能体：返回不可用状态（需要配置外部视觉系统）
-	bridge.SubscribeNATS("agent.vision.camera_check.invoke", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.vision.camera_check.invoke", func(msg *nats.Msg) {
 		resp, _ := json.Marshal(map[string]any{
 			"status":        "skipped",
 			"message":       "视觉确认智能体未配置，跳过视觉确认步骤",
 			"confirmed":     false,
 			"vision_result": "not_available",
 		})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: vision.camera_check (skip mode)")
 
 	// ── LLM/RAG 智能体（ARCH-03: Sidecar 在线时转发真实模型，离线时降级内置规则引擎）──
 
 	// LLM 告警生成智能体
-	bridge.SubscribeNATS("agent.llm.rag_anchored.invoke", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.llm.rag_anchored.invoke", func(msg *nats.Msg) {
 		if sidecar.isOnline("llm") {
 			if resp, err := bridge.RequestNATS("sidecar.llm.rag_anchored.invoke", msg.Data, 35*time.Second); err == nil {
-				msg.Respond(resp.Data)
+				_ = msg.Respond(resp.Data)
 				return
 			}
 		}
@@ -1173,15 +1173,15 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			"anchored": anchored,
 			"source":   "builtin_rules",
 		})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: llm.rag_anchored (sidecar-aware routing)")
 
 	// LLM 对话智能体：处理智能对话页面的聊天请求
-	bridge.SubscribeNATS("agent.llm.chat", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.llm.chat", func(msg *nats.Msg) {
 		if sidecar.isOnline("llm") {
 			if resp, err := bridge.RequestNATS("sidecar.llm.chat", msg.Data, 35*time.Second); err == nil {
-				msg.Respond(resp.Data)
+				_ = msg.Respond(resp.Data)
 				return
 			}
 		}
@@ -1198,15 +1198,15 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			Response: answer,
 			Anchored: anchored,
 		})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: llm.chat (sidecar-aware routing)")
 
 	// RAG 知识检索智能体：处理知识库搜索请求
-	bridge.SubscribeNATS("agent.rag.search", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.rag.search", func(msg *nats.Msg) {
 		if sidecar.isOnline("llm") {
 			if resp, err := bridge.RequestNATS("sidecar.rag.search", msg.Data, 15*time.Second); err == nil {
-				msg.Respond(resp.Data)
+				_ = msg.Respond(resp.Data)
 				return
 			}
 		}
@@ -1225,30 +1225,33 @@ func registerBuiltinAgentHandlers(bridge *messaging.Bridge, store *storage.Store
 			"query":   query,
 			"source":  "builtin_tfidf",
 		})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: rag.search (sidecar-aware routing)")
 
 	// RAG 文档索引智能体：处理知识库上传后的索引请求
-	bridge.SubscribeNATS("agent.rag.index", func(msg *nats.Msg) {
+	_ = bridge.SubscribeNATS("agent.rag.index", func(msg *nats.Msg) {
 		if sidecar.isOnline("llm") {
 			if resp, err := bridge.RequestNATS("sidecar.rag.index", msg.Data, 30*time.Second); err == nil {
-				msg.Respond(resp.Data)
+				_ = msg.Respond(resp.Data)
 				return
 			}
 		}
 
 		var req map[string]string
-		json.Unmarshal(msg.Data, &req)
+		if err := json.Unmarshal(msg.Data, &req); err != nil {
+			logrus.WithField("subject", msg.Subject).Warnf("invalid request payload: %v", err)
+			return
+		}
 		filePath := req["file_path"]
 
 		if err := llm.IndexDocument(filePath); err != nil {
 			resp, _ := json.Marshal(map[string]any{"status": "error", "error": err.Error()})
-			msg.Respond(resp)
+			_ = msg.Respond(resp)
 			return
 		}
 		resp, _ := json.Marshal(map[string]any{"status": "indexed", "file_path": filePath, "source": "builtin"})
-		msg.Respond(resp)
+		_ = msg.Respond(resp)
 	})
 	logger.Info("Built-in agent handler registered: rag.index (sidecar-aware routing)")
 }
@@ -1275,6 +1278,7 @@ func channelStatusString(status map[string]string) string {
 		return "skipped"
 	}
 }
+
 // openBrowser 跨平台打开默认浏览器
 func openBrowser(url string) {
 	var cmd *exec.Cmd

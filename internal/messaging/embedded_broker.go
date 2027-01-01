@@ -1,7 +1,6 @@
 package messaging
 
 import (
-
 	"fmt"
 	"net"
 	"strconv"
@@ -15,9 +14,9 @@ import (
 
 // EmbeddedBroker 是一个内嵌的 MQTT broker，用于在没有外部 MQTT broker 时提供消息服务
 type EmbeddedBroker struct {
-	server   *mochi.Server
-	tcpPort  int
-	logger   *logrus.Entry
+	server  *mochi.Server
+	tcpPort int
+	logger  *logrus.Entry
 }
 
 // NewEmbeddedBroker 创建并启动一个内嵌 MQTT broker

@@ -14,14 +14,14 @@ import (
 
 	"github.com/edgelite/edgeagent-hub/internal/agent"
 	"github.com/edgelite/edgeagent-hub/internal/config"
+	"github.com/edgelite/edgeagent-hub/internal/messaging"
 	"github.com/edgelite/edgeagent-hub/internal/models"
+	"github.com/edgelite/edgeagent-hub/internal/observability"
 	"github.com/edgelite/edgeagent-hub/internal/offline"
 	"github.com/edgelite/edgeagent-hub/internal/orchestrator"
 	"github.com/edgelite/edgeagent-hub/internal/ota"
-	"github.com/edgelite/edgeagent-hub/internal/observability"
 	"github.com/edgelite/edgeagent-hub/internal/security"
 	"github.com/edgelite/edgeagent-hub/internal/storage"
-	"github.com/edgelite/edgeagent-hub/internal/messaging"
 	"github.com/labstack/echo/v4"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -32,23 +32,23 @@ import (
 
 // Server 是管理 API 服务器
 type Server struct {
-	cfg             *config.Config
-	store           *storage.Store
-	bridge          *messaging.Bridge
-	registry        *agent.Registry
-	orchestrator    *orchestrator.Engine
-	otaManager      *ota.Manager
-	offlineMgr      *offline.Manager
-	authService     *security.AuthService
-	rateLimiter     *security.RateLimiter
-	loginProtector  *security.LoginProtector
-	tokenRevocation *security.TokenRevocationList
-	builtinLLM      *agent.BuiltinLLM
+	cfg              *config.Config
+	store            *storage.Store
+	bridge           *messaging.Bridge
+	registry         *agent.Registry
+	orchestrator     *orchestrator.Engine
+	otaManager       *ota.Manager
+	offlineMgr       *offline.Manager
+	authService      *security.AuthService
+	rateLimiter      *security.RateLimiter
+	loginProtector   *security.LoginProtector
+	tokenRevocation  *security.TokenRevocationList
+	builtinLLM       *agent.BuiltinLLM
 	loginRateLimiter *security.RateLimiter // 登录/刷新专用更严格限流 (SEC-09)
-	metrics         *observability.Metrics
-	healthChecker   *observability.HealthChecker
-	promRegistry    *prometheus.Registry
-	logger          *logrus.Entry
+	metrics          *observability.Metrics
+	healthChecker    *observability.HealthChecker
+	promRegistry     *prometheus.Registry
+	logger           *logrus.Entry
 }
 
 // NewServer 创建 API 服务器
@@ -184,9 +184,9 @@ func (s *Server) SetupRoutes(e *echo.Echo) {
 	v1.GET("/system/health", s.handleSystemHealth, s.requirePermission(security.PermSystemHealth))
 	v1.GET("/system/metrics", s.handleSystemMetrics, s.requirePermission(security.PermSystemMetrics))
 	v1.POST("/system/offline-mode", s.handleSetOfflineMode, s.requirePermission(security.PermSystemHealth))
-	v1.GET("/system/logs/export", s.handleExportLogs, s.requirePermission(security.PermAuditLogs))   // SEC-01: 迁入认证+RBAC
-	v1.POST("/system/backup", s.handleSystemBackup, s.requirePermission(security.PermUserManage))    // SEC-01: 迁入认证+RBAC
-	v1.POST("/system/restore", s.handleSystemRestore, s.requirePermission(security.PermUserManage))  // SEC-01: 迁入认证+RBAC
+	v1.GET("/system/logs/export", s.handleExportLogs, s.requirePermission(security.PermAuditLogs))  // SEC-01: 迁入认证+RBAC
+	v1.POST("/system/backup", s.handleSystemBackup, s.requirePermission(security.PermUserManage))   // SEC-01: 迁入认证+RBAC
+	v1.POST("/system/restore", s.handleSystemRestore, s.requirePermission(security.PermUserManage)) // SEC-01: 迁入认证+RBAC
 
 	// 对话交互
 	v1.POST("/chat", s.handleChat, s.requirePermission(security.PermChat))
@@ -532,7 +532,7 @@ func (s *Server) handleUploadModel(c echo.Context) error {
 		}
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "model:upload",
@@ -552,14 +552,14 @@ func (s *Server) handleUploadModel(c echo.Context) error {
 // handleGetLLMConfig 获取 LLM API 配置
 func (s *Server) handleGetLLMConfig(c echo.Context) error {
 	return c.JSON(http.StatusOK, map[string]any{
-		"api_enabled":      s.cfg.Inference.LLM.APIEnabled,
-		"api_base_url":     s.cfg.Inference.LLM.APIBaseURL,
-		"api_model":        s.cfg.Inference.LLM.APIModel,
-		"api_key":          maskAPIKey(s.cfg.Inference.LLM.APIKey),
-		"has_api_key":      s.cfg.Inference.LLM.APIKey != "",
-		"temperature":      s.cfg.Inference.LLM.Temperature,
-		"max_tokens":       s.cfg.Inference.LLM.MaxTokens,
-		"system_prompt":    s.cfg.Inference.LLM.APISystemPrompt,
+		"api_enabled":   s.cfg.Inference.LLM.APIEnabled,
+		"api_base_url":  s.cfg.Inference.LLM.APIBaseURL,
+		"api_model":     s.cfg.Inference.LLM.APIModel,
+		"api_key":       maskAPIKey(s.cfg.Inference.LLM.APIKey),
+		"has_api_key":   s.cfg.Inference.LLM.APIKey != "",
+		"temperature":   s.cfg.Inference.LLM.Temperature,
+		"max_tokens":    s.cfg.Inference.LLM.MaxTokens,
+		"system_prompt": s.cfg.Inference.LLM.APISystemPrompt,
 	})
 }
 
@@ -567,13 +567,13 @@ func (s *Server) handleGetLLMConfig(c echo.Context) error {
 // ARCH-07: 持久化到 data/llm_config.json 并即时热更新 builtinLLM 客户端，无需重启
 func (s *Server) handleUpdateLLMConfig(c echo.Context) error {
 	var req struct {
-		APIEnabled   *bool   `json:"api_enabled"`
-		APIBaseURL   *string `json:"api_base_url"`
-		APIKey       *string `json:"api_key"`
-		APIModel     *string `json:"api_model"`
+		APIEnabled   *bool    `json:"api_enabled"`
+		APIBaseURL   *string  `json:"api_base_url"`
+		APIKey       *string  `json:"api_key"`
+		APIModel     *string  `json:"api_model"`
 		Temperature  *float64 `json:"temperature"`
-		MaxTokens    *int    `json:"max_tokens"`
-		SystemPrompt *string `json:"system_prompt"`
+		MaxTokens    *int     `json:"max_tokens"`
+		SystemPrompt *string  `json:"system_prompt"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid request"})
@@ -609,7 +609,7 @@ func (s *Server) handleUpdateLLMConfig(c echo.Context) error {
 	// 热更新内置 LLM 客户端（保存即刻生效）
 	s.rebuildLLMApiClient()
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "llm_config:update",
@@ -643,8 +643,8 @@ func (s *Server) handleTestLLMConnection(c echo.Context) error {
 	elapsed := time.Since(start).Milliseconds()
 	if err != nil {
 		return c.JSON(http.StatusOK, map[string]any{
-			"success":  false,
-			"error":    err.Error(),
+			"success":    false,
+			"error":      err.Error(),
 			"elapsed_ms": elapsed,
 		})
 	}
@@ -801,7 +801,7 @@ func (s *Server) handleLoadModel(c echo.Context) error {
 	_, natsErr := s.bridge.RequestNATS(subject, payload, 5*time.Second)
 	if natsErr != nil {
 		// sidecar 离线，数据库层面已加载，返回部分成功
-		s.store.SaveAudit(&models.AuditEntry{
+		_ = s.store.SaveAudit(&models.AuditEntry{
 			Timestamp: time.Now(),
 			Actor:     getUsername(c),
 			Action:    "model:load",
@@ -811,7 +811,7 @@ func (s *Server) handleLoadModel(c echo.Context) error {
 		return c.JSON(http.StatusOK, map[string]string{"status": "loaded", "warning": "sidecar offline, model registered in database"})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "model:load",
@@ -840,7 +840,7 @@ func (s *Server) handleUnloadModel(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": fmt.Sprintf("failed to delete model: %v", err)})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "model:unload",
@@ -867,7 +867,7 @@ func (s *Server) handleSwitchModel(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "model:switch",
@@ -1040,7 +1040,7 @@ func (s *Server) handleResolveAlert(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     resolvedBy,
 		Action:    "alert:resolve",
@@ -1059,7 +1059,7 @@ func (s *Server) handleAckAlert(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     ackedBy,
 		Action:    "alert:ack",
@@ -1198,8 +1198,8 @@ func (s *Server) handleOTACheck(c echo.Context) error {
 
 func (s *Server) handleOTAApply(c echo.Context) error {
 	var req struct {
-		TaskID       string `json:"task_id"`
-		DownloadURL  string `json:"download_url"`
+		TaskID      string `json:"task_id"`
+		DownloadURL string `json:"download_url"`
 	}
 	if err := c.Bind(&req); err != nil {
 		return c.JSON(http.StatusBadRequest, map[string]string{"error": "invalid request"})
@@ -1301,7 +1301,7 @@ func (s *Server) handleSetOfflineMode(c echo.Context) error {
 
 	s.offlineMgr.SetOfflineMode(req.Offline)
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "system:offline_mode",
@@ -1311,7 +1311,7 @@ func (s *Server) handleSetOfflineMode(c echo.Context) error {
 
 	return c.JSON(http.StatusOK, map[string]any{
 		"offline_mode": req.Offline,
-		"message":     ternary(req.Offline, "已进入离线自治模式，消息将缓存到本地队列", "已退出离线模式，恢复正常通信"),
+		"message":      ternary(req.Offline, "已进入离线自治模式，消息将缓存到本地队列", "已退出离线模式，恢复正常通信"),
 	})
 }
 
@@ -1413,7 +1413,7 @@ func (s *Server) handleCreateUser(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "user:create",
@@ -1439,7 +1439,7 @@ func (s *Server) handleDeleteUser(c echo.Context) error {
 		s.tokenRevocation.RevokeAllForUser(username)
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "user:delete",
@@ -1503,7 +1503,7 @@ func (s *Server) handleChangePassword(c echo.Context) error {
 		s.tokenRevocation.RevokeAllForUser(username)
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     username,
 		Action:    "user:change_password",
@@ -1548,7 +1548,7 @@ func (s *Server) handleResetUserPassword(c echo.Context) error {
 		s.tokenRevocation.RevokeAllForUser(username)
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "user:reset_password",
@@ -1593,7 +1593,7 @@ func (s *Server) handleRegisterAgent(c echo.Context) error {
 
 	s.registry.Register(&info)
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "agent:register",
@@ -1634,10 +1634,10 @@ func (s *Server) handleDataIngest(c echo.Context) error {
 
 	// 构建 SensorEnvelope
 	envelope := models.SensorEnvelope{
-		DeviceID: deviceID,
-		Protocol: "http_ingest",
+		DeviceID:  deviceID,
+		Protocol:  "http_ingest",
 		Timestamp: time.Now().UnixMilli(),
-		Metrics:  make(map[string]float64),
+		Metrics:   make(map[string]float64),
 		Metadata: models.EnvelopeMetadata{
 			Source:  c.RealIP(),
 			Quality: "good",
@@ -1688,7 +1688,7 @@ func (s *Server) handleExportLogs(c echo.Context) error {
 	if _, err := os.Stat(logFile); err != nil {
 		return c.JSON(http.StatusNotFound, map[string]string{"error": "log file not found"})
 	}
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "system:export_logs",
@@ -1723,7 +1723,7 @@ func (s *Server) handleSystemBackup(c echo.Context) error {
 		return c.JSON(http.StatusInternalServerError, map[string]string{"error": err.Error()})
 	}
 
-	s.store.SaveAudit(&models.AuditEntry{
+	_ = s.store.SaveAudit(&models.AuditEntry{
 		Timestamp: time.Now(),
 		Actor:     getUsername(c),
 		Action:    "system:backup",

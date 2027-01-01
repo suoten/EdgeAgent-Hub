@@ -60,18 +60,18 @@ var sharedHTTPClient = &http.Client{
 // Manager 管理模型 OTA 与生命周期
 // A/B 分区策略: 下载→验证→灰度→切换→回滚
 type Manager struct {
-	store            *storage.Store
-	activePartition  string
-	partitionA       string
-	partitionB       string
-	retentionDays    int
-	canaryPercent    int
-	registryURL      string
-	registryUser     string
-	registryPass     string
-	modelSigningKey  []byte
-	logger           *logrus.Entry
-	mu               sync.RWMutex
+	store           *storage.Store
+	activePartition string
+	partitionA      string
+	partitionB      string
+	retentionDays   int
+	canaryPercent   int
+	registryURL     string
+	registryUser    string
+	registryPass    string
+	modelSigningKey []byte
+	logger          *logrus.Entry
+	mu              sync.RWMutex
 }
 
 // NewManager 创建 OTA 管理器
@@ -172,7 +172,7 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("failed to create request: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	if m.registryUser != "" {
@@ -184,7 +184,7 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	defer resp.Body.Close()
@@ -194,7 +194,7 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 		_, _ = io.CopyN(io.Discard, resp.Body, 1<<20)
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download failed: HTTP %d", resp.StatusCode)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return fmt.Errorf("download failed: HTTP %d", resp.StatusCode)
 	}
 
@@ -206,14 +206,14 @@ func (m *Manager) DownloadAndVerify(ctx context.Context, task *models.OTATask, d
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download write failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
 	task.SizeBytes = written
 	task.SHA256 = hex.EncodeToString(hasher.Sum(nil))
 	task.Status = models.OTAStatusVerifying
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	m.logger.Infof("Downloaded model %s v%s (%d bytes, SHA256: %s)",
 		task.ModelName, task.Version, written, truncateHash(task.SHA256))
@@ -301,25 +301,25 @@ func (m *Manager) ApplyUpdate(ctx context.Context, task *models.OTATask, downloa
 	if err := m.VerifyIntegrity(filePath, task.SHA256); err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("integrity verification failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
 	// 3. 切换分区
 	task.Status = models.OTAStatusSwitching
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	if err := m.SwitchPartition(); err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("partition switch failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
 	now := time.Now()
 	task.CompletedAt = &now
 	task.Status = models.OTAStatusComplete
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	m.logger.Infof("OTA update completed: %s v%s (partition: %s)",
 		task.ModelName, task.Version, m.ActivePartition())
@@ -358,7 +358,7 @@ func (m *Manager) ListTasks(limit int) ([]models.OTATask, error) {
 // DownloadWithResume 支持断点续传的下载
 func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, downloadURL string) error {
 	task.Status = models.OTAStatusDownloading
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	targetDir := m.PartitionDir(task.TargetPartition)
 	if err := os.MkdirAll(targetDir, 0750); err != nil {
@@ -369,7 +369,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = err.Error()
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
@@ -390,7 +390,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("failed to create file: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	defer file.Close()
@@ -399,7 +399,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("failed to create request: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	if m.registryUser != "" {
@@ -415,7 +415,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	defer resp.Body.Close()
@@ -427,7 +427,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 		_, _ = io.CopyN(io.Discard, resp.Body, 1<<20)
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download failed: HTTP %d", resp.StatusCode)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return fmt.Errorf("download failed: HTTP %d", resp.StatusCode)
 	} else if existingSize > 0 {
 		// 服务器不支持 Range，从头开始
@@ -456,7 +456,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("download write failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
@@ -464,7 +464,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 	task.SizeBytes = totalSize
 	task.SHA256 = hex.EncodeToString(fullHasher.Sum(nil))
 	task.Status = models.OTAStatusVerifying
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	m.logger.Infof("Downloaded model %s v%s (%d bytes, SHA256: %s)",
 		task.ModelName, task.Version, totalSize, truncateHash(task.SHA256))
@@ -475,7 +475,7 @@ func (m *Manager) DownloadWithResume(ctx context.Context, task *models.OTATask, 
 // ApplyDeltaUpdate 增量更新: 下载补丁文件并应用到现有模型
 func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, patchURL string) error {
 	task.Status = models.OTAStatusDownloading
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	targetDir := m.PartitionDir(task.TargetPartition)
 	if err := os.MkdirAll(targetDir, 0750); err != nil {
@@ -489,7 +489,7 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 	if err := m.downloadFile(ctx, patchURL, patchPath); err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("patch download failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
@@ -498,7 +498,7 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("patch hash failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	task.SHA256 = patchHash
@@ -510,7 +510,7 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 	if err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = err.Error()
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
@@ -521,7 +521,7 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 		if err := copyFile(targetPath, backupPath); err != nil {
 			task.Status = models.OTAStatusFailed
 			task.Error = fmt.Sprintf("backup old model failed: %v", err)
-			m.store.SaveOTATask(task)
+			_ = m.store.SaveOTATask(task)
 			return err
 		}
 		hadBackup = true
@@ -530,19 +530,21 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 	if err := copyFile(patchPath, targetPath); err != nil {
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("patch apply failed: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 
 	// 校验复制后的文件哈希与补丁一致，失败自动回滚
 	if err := m.VerifyIntegrity(targetPath, patchHash); err != nil {
 		if hadBackup {
-			copyFile(backupPath, targetPath) // 回滚
-			os.Remove(backupPath)
+			if rerr := copyFile(backupPath, targetPath); rerr != nil {
+				m.logger.Errorf("rollback %s failed: %v", targetPath, rerr)
+			}
+			_ = os.Remove(backupPath)
 		}
 		task.Status = models.OTAStatusFailed
 		task.Error = fmt.Sprintf("patch verify failed, rolled back: %v", err)
-		m.store.SaveOTATask(task)
+		_ = m.store.SaveOTATask(task)
 		return err
 	}
 	os.Remove(backupPath)
@@ -553,7 +555,7 @@ func (m *Manager) ApplyDeltaUpdate(ctx context.Context, task *models.OTATask, pa
 	}
 
 	task.Status = models.OTAStatusVerifying
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 
 	m.logger.Infof("Applied delta update for %s v%s (%d bytes)", task.ModelName, task.Version, task.SizeBytes)
 	return nil
@@ -627,7 +629,7 @@ func copyFile(src, dst string) error {
 func (m *Manager) PauseDownload(task *models.OTATask) {
 	task.Status = models.OTAStatusPending
 	task.Error = "download paused (network interruption)"
-	m.store.SaveOTATask(task)
+	_ = m.store.SaveOTATask(task)
 	m.logger.Infof("Paused OTA download for %s v%s", task.ModelName, task.Version)
 }
 

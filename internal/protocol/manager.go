@@ -144,8 +144,8 @@ func (pm *ProtocolManager) Stop() {
 
 // ProtocolDeviceInfo 协议设备信息
 type ProtocolDeviceInfo struct {
-	DeviceID  string `json:"device_id"`
-	Protocol  string `json:"protocol"`
-	Connected bool   `json:"connected"`
+	DeviceID  string    `json:"device_id"`
+	Protocol  string    `json:"protocol"`
+	Connected bool      `json:"connected"`
 	LastSeen  time.Time `json:"last_seen,omitempty"`
 }

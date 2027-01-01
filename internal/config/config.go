@@ -12,35 +12,35 @@ import (
 
 // Config 是 EdgeAgent Hub 的全局配置结构
 type Config struct {
-	Server         ServerConfig         `yaml:"server"`
-	NATS           NATSConfig           `yaml:"nats"`
-	MQTT           MQTTConfig           `yaml:"mqtt"`
-	Storage        StorageConfig        `yaml:"storage"`
-	Inference      InferenceConfig      `yaml:"inference"`
-	Orchestrator   OrchestratorConfig   `yaml:"orchestrator"`
-	Security       SecurityConfig       `yaml:"security"`
-	OTA            OTAConfig            `yaml:"ota"`
-	Northbound     NorthboundConfig     `yaml:"northbound"`
-	Observability  ObservabilityConfig  `yaml:"observability"`
-	Offline        OfflineConfig        `yaml:"offline"`
-	Resource       ResourceConfig       `yaml:"resource"`
-	Protocols      ProtocolsConfig      `yaml:"protocols"`
+	Server        ServerConfig        `yaml:"server"`
+	NATS          NATSConfig          `yaml:"nats"`
+	MQTT          MQTTConfig          `yaml:"mqtt"`
+	Storage       StorageConfig       `yaml:"storage"`
+	Inference     InferenceConfig     `yaml:"inference"`
+	Orchestrator  OrchestratorConfig  `yaml:"orchestrator"`
+	Security      SecurityConfig      `yaml:"security"`
+	OTA           OTAConfig           `yaml:"ota"`
+	Northbound    NorthboundConfig    `yaml:"northbound"`
+	Observability ObservabilityConfig `yaml:"observability"`
+	Offline       OfflineConfig       `yaml:"offline"`
+	Resource      ResourceConfig      `yaml:"resource"`
+	Protocols     ProtocolsConfig     `yaml:"protocols"`
 }
 
 type ServerConfig struct {
-	Host         string   `yaml:"host"`
-	Port         int      `yaml:"port"`
-	ReadTimeout  Duration `yaml:"read_timeout"`
-	WriteTimeout Duration `yaml:"write_timeout"`
+	Host         string    `yaml:"host"`
+	Port         int       `yaml:"port"`
+	ReadTimeout  Duration  `yaml:"read_timeout"`
+	WriteTimeout Duration  `yaml:"write_timeout"`
 	TLS          TLSConfig `yaml:"tls"`
-	CORSOrigins  []string `yaml:"cors_origins"`
+	CORSOrigins  []string  `yaml:"cors_origins"`
 }
 
 type TLSConfig struct {
-	Enabled    bool   `yaml:"enabled"`
-	CertFile   string `yaml:"cert_file"`
-	KeyFile    string `yaml:"key_file"`
-	CAFile     string `yaml:"ca_file"`
+	Enabled  bool   `yaml:"enabled"`
+	CertFile string `yaml:"cert_file"`
+	KeyFile  string `yaml:"key_file"`
+	CAFile   string `yaml:"ca_file"`
 	// ClientAuth: "none"=仅 HTTPS(浏览器友好) / "require"=严格 mTLS(校验客户端证书)
 	ClientAuth string `yaml:"client_auth"`
 }
@@ -55,15 +55,15 @@ type NATSConfig struct {
 }
 
 type MQTTConfig struct {
-	Broker       string   `yaml:"broker"`
-	ClientID     string   `yaml:"client_id"`
-	Username     string   `yaml:"username"`
-	Password     string   `yaml:"password"`
-	QoS          int      `yaml:"qos"`
-	KeepAlive    Duration `yaml:"keepalive"`
-	CleanSession bool     `yaml:"clean_session"`
-	SubscribeTopics []string `yaml:"subscribe_topics"`
-	TLS          TLSConfig `yaml:"tls"`
+	Broker          string    `yaml:"broker"`
+	ClientID        string    `yaml:"client_id"`
+	Username        string    `yaml:"username"`
+	Password        string    `yaml:"password"`
+	QoS             int       `yaml:"qos"`
+	KeepAlive       Duration  `yaml:"keepalive"`
+	CleanSession    bool      `yaml:"clean_session"`
+	SubscribeTopics []string  `yaml:"subscribe_topics"`
+	TLS             TLSConfig `yaml:"tls"`
 	// ExposeLan: true 时内嵌 MQTT broker 绑定 0.0.0.0 允许局域网设备接入；
 	// 默认 false 仅绑定 127.0.0.1（本机内部通信），防止局域网匿名接入
 	ExposeLan bool `yaml:"expose_lan"`
@@ -85,42 +85,42 @@ type InferenceConfig struct {
 }
 
 type ONNXConfig struct {
-	Enabled          bool     `yaml:"enabled"`
-	Endpoint         string   `yaml:"endpoint"`
-	ModelDir         string   `yaml:"model_dir"`
-	ExecutionProvider string  `yaml:"execution_provider"`
-	BatchWindow      Duration `yaml:"batch_window"`
-	MaxBatchSize     int      `yaml:"max_batch_size"`
+	Enabled           bool     `yaml:"enabled"`
+	Endpoint          string   `yaml:"endpoint"`
+	ModelDir          string   `yaml:"model_dir"`
+	ExecutionProvider string   `yaml:"execution_provider"`
+	BatchWindow       Duration `yaml:"batch_window"`
+	MaxBatchSize      int      `yaml:"max_batch_size"`
 }
 
 type LLMConfig struct {
-	Enabled      bool     `yaml:"enabled"`
-	Endpoint     string   `yaml:"endpoint"`
-	ModelPath    string   `yaml:"model_path"`
-	ContextSize  int      `yaml:"context_size"`
-	MaxTokens    int      `yaml:"max_tokens"`
-	Temperature  float64  `yaml:"temperature"`
-	GPULayers    int      `yaml:"gpu_layers"`
+	Enabled     bool    `yaml:"enabled"`
+	Endpoint    string  `yaml:"endpoint"`
+	ModelPath   string  `yaml:"model_path"`
+	ContextSize int     `yaml:"context_size"`
+	MaxTokens   int     `yaml:"max_tokens"`
+	Temperature float64 `yaml:"temperature"`
+	GPULayers   int     `yaml:"gpu_layers"`
 
 	// 远程 LLM API 配置 (OpenAI 兼容接口)
 	// 支持通义千问/DeepSeek/Ollama/OpenAI 等
-	APIEnabled   bool     `yaml:"api_enabled"`
-	APIBaseURL   string   `yaml:"api_base_url"`
-	APIKey       string   `yaml:"api_key"`
-	APIModel     string   `yaml:"api_model"`
-	APITimeout   Duration `yaml:"api_timeout"`
-	APISystemPrompt string `yaml:"api_system_prompt"`
+	APIEnabled      bool     `yaml:"api_enabled"`
+	APIBaseURL      string   `yaml:"api_base_url"`
+	APIKey          string   `yaml:"api_key"`
+	APIModel        string   `yaml:"api_model"`
+	APITimeout      Duration `yaml:"api_timeout"`
+	APISystemPrompt string   `yaml:"api_system_prompt"`
 }
 
 type RAGConfig struct {
-	Enabled          bool     `yaml:"enabled"`
-	Endpoint         string   `yaml:"endpoint"`
-	KnowledgeDir     string   `yaml:"knowledge_dir"`
-	VectordbDir      string   `yaml:"vectordb_dir"`
-	EmbeddingModel   string   `yaml:"embedding_model"`
-	EmbeddingDim     int      `yaml:"embedding_dim"`
-	TopK             int      `yaml:"top_k"`
-	AnchorThreshold  float64  `yaml:"anchor_threshold"`
+	Enabled         bool    `yaml:"enabled"`
+	Endpoint        string  `yaml:"endpoint"`
+	KnowledgeDir    string  `yaml:"knowledge_dir"`
+	VectordbDir     string  `yaml:"vectordb_dir"`
+	EmbeddingModel  string  `yaml:"embedding_model"`
+	EmbeddingDim    int     `yaml:"embedding_dim"`
+	TopK            int     `yaml:"top_k"`
+	AnchorThreshold float64 `yaml:"anchor_threshold"`
 }
 
 type OrchestratorConfig struct {
@@ -146,7 +146,7 @@ type SecurityConfig struct {
 }
 
 type DesensitizeConfig struct {
-	Enabled bool     `yaml:"enabled"`
+	Enabled  bool     `yaml:"enabled"`
 	Patterns []string `yaml:"patterns"`
 }
 
@@ -156,26 +156,26 @@ type AdminConfig struct {
 }
 
 type OTAConfig struct {
-	PartitionA      string `yaml:"partition_a"`
-	PartitionB      string `yaml:"partition_b"`
-	ActivePartition string `yaml:"active_partition"`
-	RetentionDays   int    `yaml:"retention_days"`
-	CanaryPercent   int    `yaml:"canary_percent"`
-	RegistryURL     string `yaml:"registry_url"`
+	PartitionA       string `yaml:"partition_a"`
+	PartitionB       string `yaml:"partition_b"`
+	ActivePartition  string `yaml:"active_partition"`
+	RetentionDays    int    `yaml:"retention_days"`
+	CanaryPercent    int    `yaml:"canary_percent"`
+	RegistryURL      string `yaml:"registry_url"`
 	RegistryUsername string `yaml:"registry_username"`
 	RegistryPassword string `yaml:"registry_password"`
 }
 
 type NorthboundConfig struct {
-	WebhookURL     string           `yaml:"webhook_url"`
-	WebhookTimeout Duration         `yaml:"webhook_timeout"`
-	MQTT           NorthboundMQTT   `yaml:"mqtt"`
-	Notify         NotifyConfig     `yaml:"notify"`
+	WebhookURL     string         `yaml:"webhook_url"`
+	WebhookTimeout Duration       `yaml:"webhook_timeout"`
+	MQTT           NorthboundMQTT `yaml:"mqtt"`
+	Notify         NotifyConfig   `yaml:"notify"`
 }
 
 type NorthboundMQTT struct {
-	Enabled    bool   `yaml:"enabled"`
-	Broker     string `yaml:"broker"`
+	Enabled     bool   `yaml:"enabled"`
+	Broker      string `yaml:"broker"`
 	TopicPrefix string `yaml:"topic_prefix"`
 }
 
@@ -209,11 +209,11 @@ type ObservabilityConfig struct {
 }
 
 type OfflineConfig struct {
-	Enabled           bool     `yaml:"enabled"`
-	CheckInterval     Duration `yaml:"check_interval"`
-	CheckURL          string   `yaml:"check_url"`
+	Enabled            bool     `yaml:"enabled"`
+	CheckInterval      Duration `yaml:"check_interval"`
+	CheckURL           string   `yaml:"check_url"`
 	RetransmitInterval Duration `yaml:"retransmit_interval"`
-	MaxRetries        int      `yaml:"max_retries"`
+	MaxRetries         int      `yaml:"max_retries"`
 }
 
 type ResourceConfig struct {
@@ -241,34 +241,34 @@ type ProtocolsConfig struct {
 }
 
 type ModbusProtocolConfig struct {
-	Enabled bool                    `yaml:"enabled"`
-	Devices []ModbusDeviceConfig    `yaml:"devices"`
+	Enabled bool                 `yaml:"enabled"`
+	Devices []ModbusDeviceConfig `yaml:"devices"`
 }
 
 type ModbusDeviceConfig struct {
-	DeviceID     string             `yaml:"device_id" json:"device_id"`
-	Host         string             `yaml:"host" json:"host"`
-	Port         int                `yaml:"port" json:"port"`
-	UnitID       uint8              `yaml:"unit_id" json:"unit_id"`
-	Timeout      Duration           `yaml:"timeout" json:"timeout"`
-	PollInterval Duration           `yaml:"poll_interval" json:"poll_interval"`
-	Registers    []ModbusRegister   `yaml:"registers" json:"registers"`
+	DeviceID     string           `yaml:"device_id" json:"device_id"`
+	Host         string           `yaml:"host" json:"host"`
+	Port         int              `yaml:"port" json:"port"`
+	UnitID       uint8            `yaml:"unit_id" json:"unit_id"`
+	Timeout      Duration         `yaml:"timeout" json:"timeout"`
+	PollInterval Duration         `yaml:"poll_interval" json:"poll_interval"`
+	Registers    []ModbusRegister `yaml:"registers" json:"registers"`
 }
 
 type ModbusRegister struct {
-	Name      string  `yaml:"name" json:"name"`
-	Address   uint16  `yaml:"address" json:"address"`
-	Quantity  uint16  `yaml:"quantity" json:"quantity"`
-	FuncCode  uint8   `yaml:"func_code" json:"func_code"`
-	DataType  string  `yaml:"data_type" json:"data_type"`
-	Scale     float64 `yaml:"scale" json:"scale"`
-	Offset    float64 `yaml:"offset" json:"offset"`
-	Unit      string  `yaml:"unit" json:"unit"`
+	Name     string  `yaml:"name" json:"name"`
+	Address  uint16  `yaml:"address" json:"address"`
+	Quantity uint16  `yaml:"quantity" json:"quantity"`
+	FuncCode uint8   `yaml:"func_code" json:"func_code"`
+	DataType string  `yaml:"data_type" json:"data_type"`
+	Scale    float64 `yaml:"scale" json:"scale"`
+	Offset   float64 `yaml:"offset" json:"offset"`
+	Unit     string  `yaml:"unit" json:"unit"`
 }
 
 type OPCUAProtocolConfig struct {
-	Enabled bool                  `yaml:"enabled"`
-	Devices []OPCUADeviceConfig   `yaml:"devices"`
+	Enabled bool                `yaml:"enabled"`
+	Devices []OPCUADeviceConfig `yaml:"devices"`
 }
 
 type OPCUADeviceConfig struct {
@@ -296,34 +296,34 @@ type OPCUANodeConfig struct {
 }
 
 type BLEProtocolConfig struct {
-	Enabled bool                `yaml:"enabled"`
-	Devices []BLEDeviceConfig   `yaml:"devices"`
+	Enabled bool              `yaml:"enabled"`
+	Devices []BLEDeviceConfig `yaml:"devices"`
 }
 
 type BLEDeviceConfig struct {
-	DeviceID     string             `yaml:"device_id" json:"device_id"`
-	AdapterID    string             `yaml:"adapter_id" json:"adapter_id"`
-	DeviceMAC    string             `yaml:"device_mac" json:"device_mac"`
-	ServiceUUID  string             `yaml:"service_uuid" json:"service_uuid"`
-	CharUUID     string             `yaml:"char_uuid" json:"char_uuid"`
-	Timeout      Duration           `yaml:"timeout" json:"timeout"`
-	PollInterval Duration           `yaml:"poll_interval" json:"poll_interval"`
+	DeviceID     string   `yaml:"device_id" json:"device_id"`
+	AdapterID    string   `yaml:"adapter_id" json:"adapter_id"`
+	DeviceMAC    string   `yaml:"device_mac" json:"device_mac"`
+	ServiceUUID  string   `yaml:"service_uuid" json:"service_uuid"`
+	CharUUID     string   `yaml:"char_uuid" json:"char_uuid"`
+	Timeout      Duration `yaml:"timeout" json:"timeout"`
+	PollInterval Duration `yaml:"poll_interval" json:"poll_interval"`
 }
 
 type ONVIFProtocolConfig struct {
-	Enabled bool                 `yaml:"enabled"`
-	Devices []ONVIFDeviceConfig  `yaml:"devices"`
+	Enabled bool                `yaml:"enabled"`
+	Devices []ONVIFDeviceConfig `yaml:"devices"`
 }
 
 type ONVIFDeviceConfig struct {
-	DeviceID     string             `yaml:"device_id" json:"device_id"`
-	URL          string             `yaml:"url" json:"url"`
-	Username     string             `yaml:"username" json:"username"`
-	Password     string             `yaml:"password" json:"password"`
-	Timeout      Duration           `yaml:"timeout" json:"timeout"`
-	PollInterval Duration           `yaml:"poll_interval" json:"poll_interval"`
-	HasPTZ       bool               `yaml:"has_ptz" json:"has_ptz"`
-	RTSPURL      string             `yaml:"rtsp_url" json:"rtsp_url"`
+	DeviceID     string   `yaml:"device_id" json:"device_id"`
+	URL          string   `yaml:"url" json:"url"`
+	Username     string   `yaml:"username" json:"username"`
+	Password     string   `yaml:"password" json:"password"`
+	Timeout      Duration `yaml:"timeout" json:"timeout"`
+	PollInterval Duration `yaml:"poll_interval" json:"poll_interval"`
+	HasPTZ       bool     `yaml:"has_ptz" json:"has_ptz"`
+	RTSPURL      string   `yaml:"rtsp_url" json:"rtsp_url"`
 }
 
 type WebhookProtocolConfig struct {

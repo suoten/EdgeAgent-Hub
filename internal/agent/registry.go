@@ -10,17 +10,17 @@ import (
 
 // Registry 管理智能体注册、发现和健康检查
 type Registry struct {
-	mu              sync.RWMutex
-	agents          map[string]*models.AgentInfo
-	logger          *logrus.Entry
+	mu               sync.RWMutex
+	agents           map[string]*models.AgentInfo
+	logger           *logrus.Entry
 	heartbeatTimeout time.Duration
 }
 
 // NewRegistry 创建智能体注册中心
 func NewRegistry(logger *logrus.Entry, heartbeatTimeout time.Duration) *Registry {
 	return &Registry{
-		agents:          make(map[string]*models.AgentInfo),
-		logger:          logger,
+		agents:           make(map[string]*models.AgentInfo),
+		logger:           logger,
 		heartbeatTimeout: heartbeatTimeout,
 	}
 }

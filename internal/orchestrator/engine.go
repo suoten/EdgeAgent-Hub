@@ -24,25 +24,25 @@ import (
 
 // Engine 是编排 DSL 引擎，负责解析和执行 YAML 工作流
 type Engine struct {
-	registry      *agent.Registry
-	bridge        *messaging.Bridge
-	jsManager     *messaging.JetStreamManager // JetStream 持久化管理器（可选）
-	logger        *logrus.Entry
-	workflowDir   string
-	maxConcurrent int
+	registry       *agent.Registry
+	bridge         *messaging.Bridge
+	jsManager      *messaging.JetStreamManager // JetStream 持久化管理器（可选）
+	logger         *logrus.Entry
+	workflowDir    string
+	maxConcurrent  int
 	defaultTimeout time.Duration
 
 	// 已加载的工作流
-	workflows     map[string]*models.Workflow
-	mu            sync.RWMutex
+	workflows map[string]*models.Workflow
+	mu        sync.RWMutex
 
 	// 活跃执行
-	executions    sync.Map // workflowID → *models.WorkflowExecution
+	executions sync.Map // workflowID → *models.WorkflowExecution
 	// 执行历史上限（防止长期运行内存无上限增长）
 	maxExecutions int
 
 	// 模板渲染器
-	templateRe    *regexp.Regexp
+	templateRe *regexp.Regexp
 
 	// 自动触发冷却（workflowName → 上次触发时间），防止告警风暴
 	triggerCooldowns sync.Map

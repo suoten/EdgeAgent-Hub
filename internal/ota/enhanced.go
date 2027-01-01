@@ -15,10 +15,10 @@ import (
 
 // DelayedActivationConfig 延迟激活配置
 type DelayedActivationConfig struct {
-	Enabled          bool          `yaml:"enabled"`
-	MaintenanceStart string        `yaml:"maintenance_start"` // "02:00"
-	MaintenanceEnd   string        `yaml:"maintenance_end"`   // "04:00"
-	AutoActivate     bool          `yaml:"auto_activate"`
+	Enabled          bool   `yaml:"enabled"`
+	MaintenanceStart string `yaml:"maintenance_start"` // "02:00"
+	MaintenanceEnd   string `yaml:"maintenance_end"`   // "04:00"
+	AutoActivate     bool   `yaml:"auto_activate"`
 }
 
 // ScheduleDelayedActivation 安排延迟激活（等待维护窗口）
@@ -51,7 +51,7 @@ func (m *Manager) ScheduleDelayedActivation(task *models.OTATask, config Delayed
 			// 等待到下一个检查点
 			nextCheck := maintenanceStart.Sub(now)
 			if nextCheck < 0 {
-				nextCheck = 24 * time.Hour + nextCheck
+				nextCheck = 24*time.Hour + nextCheck
 			}
 			if nextCheck > time.Hour {
 				nextCheck = time.Hour

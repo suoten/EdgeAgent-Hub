@@ -50,11 +50,11 @@ func New(dbPath string, walMode bool, maxConns, retentionDays, auditRetentionDay
 	db.SetConnMaxLifetime(0)
 
 	s := &Store{
-		db:                  db,
-		dbPath:              dbPath,
-		retentionDays:       retentionDays,
+		db:                 db,
+		dbPath:             dbPath,
+		retentionDays:      retentionDays,
 		auditRetentionDays: auditRetentionDays,
-		offlineQueueMax:     offlineQueueMax,
+		offlineQueueMax:    offlineQueueMax,
 	}
 
 	if err := s.migrate(); err != nil {

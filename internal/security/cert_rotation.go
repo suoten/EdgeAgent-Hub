@@ -17,15 +17,15 @@ import (
 
 // CertAutoRotation 证书自动轮换管理器
 type CertAutoRotation struct {
-	certManager *MTLSCertManager
-	certFile    string
-	keyFile     string
-	caFile      string
-	orgName     string
+	certManager   *MTLSCertManager
+	certFile      string
+	keyFile       string
+	caFile        string
+	orgName       string
 	checkInterval time.Duration
-	stopCh      chan struct{}
-	logger      *logrus.Entry
-	mu          sync.Mutex
+	stopCh        chan struct{}
+	logger        *logrus.Entry
+	mu            sync.Mutex
 }
 
 // NewCertAutoRotation 创建证书自动轮换器

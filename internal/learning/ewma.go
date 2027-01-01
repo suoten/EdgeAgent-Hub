@@ -10,22 +10,22 @@ import (
 
 // EWMAState 指数加权移动平均状态
 type EWMAState struct {
-	Mean   float64 `json:"mean"`
-	Var    float64 `json:"var"`     // EWMA 方差
-	Count  int64   `json:"count"`   // 样本数
-	Alpha  float64 `json:"alpha"`   // 平滑因子 (0 < alpha <= 1)
+	Mean  float64 `json:"mean"`
+	Var   float64 `json:"var"`   // EWMA 方差
+	Count int64   `json:"count"` // 样本数
+	Alpha float64 `json:"alpha"` // 平滑因子 (0 < alpha <= 1)
 }
 
 // ThresholdState 动态阈值状态
 type ThresholdState struct {
-	Upper float64 `json:"upper"` // 上限阈值
-	Lower float64 `json:"lower"` // 下限阈值
+	Upper  float64 `json:"upper"`   // 上限阈值
+	Lower  float64 `json:"lower"`   // 下限阈值
 	ZScore float64 `json:"z_score"` // Z-Score 倍数 (通常 3.0)
 }
 
 // MetricLearner 单指标的在线学习器
 type MetricLearner struct {
-	mu sync.Mutex
+	mu         sync.Mutex
 	ewma       EWMAState
 	threshold  ThresholdState
 	minSamples int     // 最少样本数才生效
@@ -73,7 +73,7 @@ func (l *MetricLearner) Learn(value float64) {
 		alpha := l.ewma.Alpha
 		delta := value - l.ewma.Mean
 		l.ewma.Mean = l.ewma.Mean + alpha*delta
-		l.ewma.Var = (1-alpha)*(l.ewma.Var+alpha*delta*delta)
+		l.ewma.Var = (1 - alpha) * (l.ewma.Var + alpha*delta*delta)
 
 		// 安全边界约束
 		if l.ewma.Mean > l.maxMean {
@@ -108,7 +108,7 @@ func (l *MetricLearner) IsAnomaly(value float64) bool {
 		return false
 	}
 
-	zScore := math.Abs(value - l.ewma.Mean) / math.Sqrt(l.ewma.Var)
+	zScore := math.Abs(value-l.ewma.Mean) / math.Sqrt(l.ewma.Var)
 	return zScore > l.threshold.ZScore
 }
 
@@ -123,11 +123,11 @@ func (l *MetricLearner) GetState() (EWMAState, ThresholdState) {
 
 // DeviceLearner 设备级自学习闭环
 type DeviceLearner struct {
-	mu       sync.RWMutex
-	metrics  map[string]*MetricLearner // metricName -> learner
-	alpha    float64
-	zScore   float64
-	logger   *logrus.Entry
+	mu         sync.RWMutex
+	metrics    map[string]*MetricLearner // metricName -> learner
+	alpha      float64
+	zScore     float64
+	logger     *logrus.Entry
 	lastUpdate time.Time
 }
 

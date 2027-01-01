@@ -22,36 +22,36 @@ import (
 
 // OPCUANodeConfig 定义一个 OPC UA 节点配置
 type OPCUANodeConfig struct {
-	NodeID    string  `yaml:"node_id" json:"node_id"`
-	Name      string  `yaml:"name" json:"name"`
-	Unit      string  `yaml:"unit" json:"unit"`
-	Scale     float64 `yaml:"scale" json:"scale"`
-	Offset    float64 `yaml:"offset" json:"offset"`
-	Deadband  float64 `yaml:"deadband" json:"deadband"`
+	NodeID   string  `yaml:"node_id" json:"node_id"`
+	Name     string  `yaml:"name" json:"name"`
+	Unit     string  `yaml:"unit" json:"unit"`
+	Scale    float64 `yaml:"scale" json:"scale"`
+	Offset   float64 `yaml:"offset" json:"offset"`
+	Deadband float64 `yaml:"deadband" json:"deadband"`
 }
 
 // OPCUADeviceConfig 定义一个 OPC UA 设备配置
 type OPCUADeviceConfig struct {
-	DeviceID      string            `yaml:"device_id" json:"device_id"`
-	Endpoint      string            `yaml:"endpoint" json:"endpoint"`
-	SecurityMode  string            `yaml:"security_mode" json:"security_mode"` // none, sign, signandencrypt
-	Policy        string            `yaml:"policy" json:"policy"`
-	CertFile      string            `yaml:"cert_file" json:"cert_file"`
-	KeyFile       string            `yaml:"key_file" json:"key_file"`
-	AuthMode      string            `yaml:"auth_mode" json:"auth_mode"` // anonymous, username
-	Username      string            `yaml:"username" json:"username"`
-	Password      string            `yaml:"password" json:"password"`
-	Timeout       time.Duration     `yaml:"timeout" json:"timeout"`
-	PollInterval  time.Duration     `yaml:"poll_interval" json:"poll_interval"`
-	Nodes         []OPCUANodeConfig `yaml:"nodes" json:"nodes"`
+	DeviceID     string            `yaml:"device_id" json:"device_id"`
+	Endpoint     string            `yaml:"endpoint" json:"endpoint"`
+	SecurityMode string            `yaml:"security_mode" json:"security_mode"` // none, sign, signandencrypt
+	Policy       string            `yaml:"policy" json:"policy"`
+	CertFile     string            `yaml:"cert_file" json:"cert_file"`
+	KeyFile      string            `yaml:"key_file" json:"key_file"`
+	AuthMode     string            `yaml:"auth_mode" json:"auth_mode"` // anonymous, username
+	Username     string            `yaml:"username" json:"username"`
+	Password     string            `yaml:"password" json:"password"`
+	Timeout      time.Duration     `yaml:"timeout" json:"timeout"`
+	PollInterval time.Duration     `yaml:"poll_interval" json:"poll_interval"`
+	Nodes        []OPCUANodeConfig `yaml:"nodes" json:"nodes"`
 }
 
 // OPCUAClient 是一个基于 gopcua 的 OPC UA 客户端适配器（真实采集实现）
 type OPCUAClient struct {
-	config OPCUADeviceConfig
-	logger *logrus.Entry
-	mu     sync.Mutex
-	stopCh chan struct{}
+	config  OPCUADeviceConfig
+	logger  *logrus.Entry
+	mu      sync.Mutex
+	stopCh  chan struct{}
 	handler func(deviceID string, envelope models.SensorEnvelope)
 
 	uaClient *opcua.Client

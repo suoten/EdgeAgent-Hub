@@ -28,13 +28,13 @@ func NewEmbeddedNATS(preferredPort int, logger *logrus.Entry) (*EmbeddedNATS, er
 
 	// 创建 NATS 服务器选项
 	opts := &server.Options{
-		Host:      "127.0.0.1",
-		Port:      port,
-		JetStream:            true,
-		StoreDir:             "data/nats-store",
-		JetStreamMaxMemory:   256 * 1024 * 1024,
-		JetStreamMaxStore:    1024 * 1024 * 1024,
-		LogFile:   "",
+		Host:               "127.0.0.1",
+		Port:               port,
+		JetStream:          true,
+		StoreDir:           "data/nats-store",
+		JetStreamMaxMemory: 256 * 1024 * 1024,
+		JetStreamMaxStore:  1024 * 1024 * 1024,
+		LogFile:            "",
 	}
 
 	ns, err := server.NewServer(opts)

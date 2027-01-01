@@ -19,9 +19,9 @@ type GRPCConfig struct {
 // 生产环境可使用 google.golang.org/grpc 实现
 // 此实现提供框架和 TCP 透传层
 type GRPCServer struct {
-	config  GRPCConfig
-	logger  *logrus.Entry
-	mu      sync.RWMutex
+	config   GRPCConfig
+	logger   *logrus.Entry
+	mu       sync.RWMutex
 	listener net.Listener
 	handler  func(deviceID string, envelope models.SensorEnvelope)
 }

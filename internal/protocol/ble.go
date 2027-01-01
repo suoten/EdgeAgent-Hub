@@ -23,11 +23,11 @@ type BLEDeviceConfig struct {
 // 生产环境需链接 tinygo-org/bluetooth 或 go-ble/ble 库
 // 此实现提供完整的框架和模拟数据回退
 type BLEClient struct {
-	config   BLEDeviceConfig
-	logger   *logrus.Entry
-	mu       sync.RWMutex
-	stopCh   chan struct{}
-	handler  func(deviceID string, envelope models.SensorEnvelope)
+	config    BLEDeviceConfig
+	logger    *logrus.Entry
+	mu        sync.RWMutex
+	stopCh    chan struct{}
+	handler   func(deviceID string, envelope models.SensorEnvelope)
 	connected bool
 }
 
@@ -100,17 +100,17 @@ func (c *BLEClient) poll() {
 	// 解析 data 为传感器值
 
 	// 框架实现: 通过回调发送空信封
-		envelope := models.SensorEnvelope{
-			DeviceID:  c.config.DeviceID,
-			Protocol:  "ble",
-			Timestamp: time.Now().UnixMilli(),
-			Metrics:   make(map[string]float64),
-			Metadata: models.EnvelopeMetadata{
-				Source:  c.config.DeviceMAC,
-				Quality: "good",
-				Extra:   make(map[string]any),
-			},
-		}
+	envelope := models.SensorEnvelope{
+		DeviceID:  c.config.DeviceID,
+		Protocol:  "ble",
+		Timestamp: time.Now().UnixMilli(),
+		Metrics:   make(map[string]float64),
+		Metadata: models.EnvelopeMetadata{
+			Source:  c.config.DeviceMAC,
+			Quality: "good",
+			Extra:   make(map[string]any),
+		},
+	}
 
 	if c.handler != nil {
 		c.handler(c.config.DeviceID, envelope)

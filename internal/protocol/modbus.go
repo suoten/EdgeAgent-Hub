@@ -25,14 +25,14 @@ const (
 
 // ModbusRegister 定义一个寄存器映射
 type ModbusRegister struct {
-	Name      string  `yaml:"name" json:"name"`
-	Address   uint16  `yaml:"address" json:"address"`
-	Quantity  uint16  `yaml:"quantity" json:"quantity"`
-	FuncCode  uint8   `yaml:"func_code" json:"func_code"`
-	DataType  string  `yaml:"data_type" json:"data_type"` // uint16, int16, uint32, int32, float32, float64
-	Scale     float64 `yaml:"scale" json:"scale"`
-	Offset    float64 `yaml:"offset" json:"offset"`
-	Unit      string  `yaml:"unit" json:"unit"`
+	Name     string  `yaml:"name" json:"name"`
+	Address  uint16  `yaml:"address" json:"address"`
+	Quantity uint16  `yaml:"quantity" json:"quantity"`
+	FuncCode uint8   `yaml:"func_code" json:"func_code"`
+	DataType string  `yaml:"data_type" json:"data_type"` // uint16, int16, uint32, int32, float32, float64
+	Scale    float64 `yaml:"scale" json:"scale"`
+	Offset   float64 `yaml:"offset" json:"offset"`
+	Unit     string  `yaml:"unit" json:"unit"`
 }
 
 // ModbusDeviceConfig 定义一个 Modbus 设备配置

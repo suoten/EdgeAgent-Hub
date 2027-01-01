@@ -12,16 +12,16 @@ import (
 
 // Manager 管理断网自治：缓存队列、离线推理、延迟重传
 type Manager struct {
-	store             *storage.Store
-	bridge            *messaging.Bridge
-	logger            *logrus.Entry
-	checkInterval     time.Duration
+	store              *storage.Store
+	bridge             *messaging.Bridge
+	logger             *logrus.Entry
+	checkInterval      time.Duration
 	retransmitInterval time.Duration
-	maxRetries        int
+	maxRetries         int
 
-	offlineMode       atomic.Bool
-	cloudConnected    atomic.Bool
-	cancel            context.CancelFunc
+	offlineMode    atomic.Bool
+	cloudConnected atomic.Bool
+	cancel         context.CancelFunc
 }
 
 // NewManager 创建断网自治管理器

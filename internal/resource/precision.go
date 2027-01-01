@@ -43,9 +43,10 @@ func (p *PrecisionAdaptor) SelectPrecision(availableRAMMB int64, modelType strin
 
 // selectLLMPrecision 为 LLM 模型选择精度
 // llama.cpp GGUF 量化格式:
-//   Q4_K_M: ~4.5 bits/weight, 质量损失最小, 内存节省 ~75%
-//   Q8_0:   ~8.5 bits/weight, 近乎无损, 内存节省 ~50%
-//   FP16:   16 bits/weight, 无损, 内存占用大
+//
+//	Q4_K_M: ~4.5 bits/weight, 质量损失最小, 内存节省 ~75%
+//	Q8_0:   ~8.5 bits/weight, 近乎无损, 内存节省 ~50%
+//	FP16:   16 bits/weight, 无损, 内存占用大
 func (p *PrecisionAdaptor) selectLLMPrecision(ramMB int64) (Precision, error) {
 	switch {
 	case ramMB >= 8192:

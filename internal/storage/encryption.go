@@ -11,16 +11,17 @@ import (
 
 // SQLCipherConfig SQLCipher 加密配置
 type SQLCipherConfig struct {
-	Enabled  bool   `yaml:"enabled" json:"enabled"`
-	Key      string `yaml:"key" json:"-"` // 加密密钥，不序列化
-	Cipher   string `yaml:"cipher" json:"cipher"` // aes-256-cbc (默认)
+	Enabled bool   `yaml:"enabled" json:"enabled"`
+	Key     string `yaml:"key" json:"-"`         // 加密密钥，不序列化
+	Cipher  string `yaml:"cipher" json:"cipher"` // aes-256-cbc (默认)
 }
 
 // OpenWithEncryption 使用 SQLCipher 加密打开数据库
 // 注意: modernc.org/sqlite 纯 Go 实现不支持 SQLCipher
 // 生产环境需要:
-//   1. 使用 mattn/go-sqlite3 + CGO 编译，配合 SQLCipher
-//   2. 或在文件系统层使用 fscrypt/luks 加密
+//  1. 使用 mattn/go-sqlite3 + CGO 编译，配合 SQLCipher
+//  2. 或在文件系统层使用 fscrypt/luks 加密
+//
 // 此函数提供框架接口和回退方案
 func OpenWithEncryption(dbPath string, config SQLCipherConfig) (*sql.DB, error) {
 	dir := filepath.Dir(dbPath)
@@ -38,9 +39,9 @@ func OpenWithEncryption(dbPath string, config SQLCipherConfig) (*sql.DB, error) 
 	if config.Enabled {
 		return nil, fmt.Errorf(
 			"storage encryption is enabled in config but this build uses the pure-Go SQLite driver (modernc.org/sqlite), which does NOT support SQLCipher. " +
-			"Data would be silently stored in PLAINTEXT. To fix: 1) disable storage encryption, or " +
-			"2) use filesystem-level encryption (LUKS/fscrypt/BitLocker) on the data directory, or " +
-			"3) build with CGO + mattn/go-sqlite3 + SQLCipher")
+				"Data would be silently stored in PLAINTEXT. To fix: 1) disable storage encryption, or " +
+				"2) use filesystem-level encryption (LUKS/fscrypt/BitLocker) on the data directory, or " +
+				"3) build with CGO + mattn/go-sqlite3 + SQLCipher")
 	}
 
 	db, err := sql.Open("sqlite", dsn)

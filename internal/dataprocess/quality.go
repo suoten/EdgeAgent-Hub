@@ -123,7 +123,7 @@ func (m *DataQualityMonitor) Evaluate(deviceID string, envelope *models.SensorEn
 		}
 		mean, stdDev := computeStats(values[:len(values)-1]) // 排除当前值
 		if stdDev > 0 {
-			zScore := math.Abs(val - mean) / stdDev
+			zScore := math.Abs(val-mean) / stdDev
 			if zScore > 3.0 {
 				anomalies++
 			}
@@ -202,21 +202,21 @@ func (m *DataQualityMonitor) GetScore(deviceID string) QualityScore {
 
 // PreprocessConfig 预处理配置
 type PreprocessConfig struct {
-	Scale     float64 `yaml:"scale" json:"scale"`
-	Offset    float64 `yaml:"offset" json:"offset"`
-	Deadband  float64 `yaml:"deadband" json:"deadband"`
-	MinLimit  float64 `yaml:"min_limit" json:"min_limit"`
-	MaxLimit  float64 `yaml:"max_limit" json:"max_limit"`
-	Filter    string  `yaml:"filter" json:"filter"` // none, moving_avg, exponential
-	FilterN   int     `yaml:"filter_n" json:"filter_n"` // 滤波窗口大小
+	Scale    float64 `yaml:"scale" json:"scale"`
+	Offset   float64 `yaml:"offset" json:"offset"`
+	Deadband float64 `yaml:"deadband" json:"deadband"`
+	MinLimit float64 `yaml:"min_limit" json:"min_limit"`
+	MaxLimit float64 `yaml:"max_limit" json:"max_limit"`
+	Filter   string  `yaml:"filter" json:"filter"`     // none, moving_avg, exponential
+	FilterN  int     `yaml:"filter_n" json:"filter_n"` // 滤波窗口大小
 }
 
 // Preprocessor 数据预处理器
 type Preprocessor struct {
-	configs  map[string]map[string]PreprocessConfig // deviceID -> metricName -> config
-	history  map[string]map[string][]float64       // 滤波历史
-	mu       sync.RWMutex
-	logger   *logrus.Entry
+	configs map[string]map[string]PreprocessConfig // deviceID -> metricName -> config
+	history map[string]map[string][]float64        // 滤波历史
+	mu      sync.RWMutex
+	logger  *logrus.Entry
 }
 
 // NewPreprocessor 创建预处理器

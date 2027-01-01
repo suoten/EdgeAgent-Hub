@@ -17,11 +17,11 @@ import (
 
 // AuthService 处理 JWT 认证和 RBAC 授权
 type AuthService struct {
-	secret         []byte
-	algorithm      string
-	accessTTL      time.Duration
-	refreshTTL     time.Duration
-	logger         *logrus.Entry
+	secret     []byte
+	algorithm  string
+	accessTTL  time.Duration
+	refreshTTL time.Duration
+	logger     *logrus.Entry
 }
 
 // Claims 是 JWT 自定义声明
@@ -155,27 +155,27 @@ func (a *AuthService) signingMethod() jwt.SigningMethod {
 type Permission string
 
 const (
-	PermModelLoad    Permission = "model:load"
-	PermModelUnload  Permission = "model:unload"
-	PermModelList    Permission = "model:list"
-	PermModelSwitch  Permission = "model:switch"
-	PermModelRollback Permission = "model:rollback"
-	PermWorkflowList   Permission = "workflow:list"
-	PermWorkflowCreate Permission = "workflow:create"
-	PermWorkflowUpdate Permission = "workflow:update"
+	PermModelLoad       Permission = "model:load"
+	PermModelUnload     Permission = "model:unload"
+	PermModelList       Permission = "model:list"
+	PermModelSwitch     Permission = "model:switch"
+	PermModelRollback   Permission = "model:rollback"
+	PermWorkflowList    Permission = "workflow:list"
+	PermWorkflowCreate  Permission = "workflow:create"
+	PermWorkflowUpdate  Permission = "workflow:update"
 	PermWorkflowTrigger Permission = "workflow:trigger"
-	PermDeviceList    Permission = "device:list"
-	PermAlertList     Permission = "alert:list"
-	PermAlertAck      Permission = "alert:ack"
+	PermDeviceList      Permission = "device:list"
+	PermAlertList       Permission = "alert:list"
+	PermAlertAck        Permission = "alert:ack"
 	PermKnowledgeUpload Permission = "knowledge:upload"
 	PermKnowledgeSearch Permission = "knowledge:search"
-	PermOTACheck      Permission = "ota:check"
-	PermOTAApply      Permission = "ota:apply"
-	PermSystemHealth  Permission = "system:health"
-	PermSystemMetrics Permission = "system:metrics"
-	PermChat          Permission = "chat"
-	PermAuditLogs     Permission = "audit:logs"
-	PermUserManage    Permission = "user:manage"
+	PermOTACheck        Permission = "ota:check"
+	PermOTAApply        Permission = "ota:apply"
+	PermSystemHealth    Permission = "system:health"
+	PermSystemMetrics   Permission = "system:metrics"
+	PermChat            Permission = "chat"
+	PermAuditLogs       Permission = "audit:logs"
+	PermUserManage      Permission = "user:manage"
 )
 
 // rolePermissions 定义角色权限映射 (3 角色 x 22 权限)
@@ -336,6 +336,7 @@ func isNumeric(s string) bool {
 // ── HMAC-SHA512 用于 HS512 JWT ──
 
 // computeHMACSHA512 计算 HMAC-SHA512
+//
 //nolint:unused // 预留给签名类扩展场景（如外部系统 HMAC 凭据校验）
 func computeHMACSHA512(data []byte, secret []byte) string {
 	h := hmac.New(sha512.New, secret)

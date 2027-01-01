@@ -37,18 +37,18 @@ type RAMTierConfig struct {
 
 // DetectionResult 资源检测结果
 type DetectionResult struct {
-	Tier              Tier            `json:"tier"`
-	TotalRAMMB        int64           `json:"total_ram_mb"`
-	AvailableRAMMB    int64           `json:"available_ram_mb"`
-	CPUCores          int             `json:"cpu_cores"`
-	Arch              string          `json:"arch"`
-	HasGPU            bool            `json:"has_gpu"`
-	GPUType           string          `json:"gpu_type,omitempty"`
-	RecommendedEP     string          `json:"recommended_ep"`     // ONNX Execution Provider
-	RecommendedLLM    bool            `json:"recommended_llm"`    // 是否启用 LLM
-	RecommendedVision bool            `json:"recommended_vision"` // 是否启用视觉
-	RecommendedModel  string          `json:"recommended_model"`  // 推荐的 LLM 模型
-	ModelPrecision    string          `json:"model_precision"`    // FP32/FP16/INT8/INT4
+	Tier              Tier   `json:"tier"`
+	TotalRAMMB        int64  `json:"total_ram_mb"`
+	AvailableRAMMB    int64  `json:"available_ram_mb"`
+	CPUCores          int    `json:"cpu_cores"`
+	Arch              string `json:"arch"`
+	HasGPU            bool   `json:"has_gpu"`
+	GPUType           string `json:"gpu_type,omitempty"`
+	RecommendedEP     string `json:"recommended_ep"`     // ONNX Execution Provider
+	RecommendedLLM    bool   `json:"recommended_llm"`    // 是否启用 LLM
+	RecommendedVision bool   `json:"recommended_vision"` // 是否启用视觉
+	RecommendedModel  string `json:"recommended_model"`  // 推荐的 LLM 模型
+	ModelPrecision    string `json:"model_precision"`    // FP32/FP16/INT8/INT4
 }
 
 // Adapter 资源适配器
@@ -77,7 +77,7 @@ func (a *Adapter) Detect() (*DetectionResult, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to detect memory: %w", err)
 	}
-	result.TotalRAMMB = int64(vmStat.Total) / 1024 / 1024 // #nosec G115 -- RAM 字节数远小于 int64 上限
+	result.TotalRAMMB = int64(vmStat.Total) / 1024 / 1024         // #nosec G115 -- RAM 字节数远小于 int64 上限
 	result.AvailableRAMMB = int64(vmStat.Available) / 1024 / 1024 // #nosec G115 -- 同上
 
 	// 检测 GPU 类型

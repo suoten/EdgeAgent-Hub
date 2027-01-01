@@ -94,13 +94,13 @@ func (r *RateLimiter) cleanup() {
 
 // LoginProtector 登录保护器 (5次失败锁定15分钟)
 type LoginProtector struct {
-	mu               sync.Mutex
-	failedAttempts   map[string]int
-	lockedUntil      map[string]time.Time
-	maxAttempts      int
-	lockoutDuration  time.Duration
-	maxKeys          int // 内存保护：最大跟踪键数
-	stopCh           chan struct{}
+	mu              sync.Mutex
+	failedAttempts  map[string]int
+	lockedUntil     map[string]time.Time
+	maxAttempts     int
+	lockoutDuration time.Duration
+	maxKeys         int // 内存保护：最大跟踪键数
+	stopCh          chan struct{}
 }
 
 // NewLoginProtector 创建登录保护器

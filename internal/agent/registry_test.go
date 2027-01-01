@@ -88,18 +88,18 @@ func TestDiscoverByType(t *testing.T) {
 	r := setupTestRegistry()
 
 	r.Register(&models.AgentInfo{
-		ID:   "onnx.1",
-		Type: models.AgentTypeONNX,
+		ID:     "onnx.1",
+		Type:   models.AgentTypeONNX,
 		Status: "online",
 	})
 	r.Register(&models.AgentInfo{
-		ID:   "onnx.2",
-		Type: models.AgentTypeONNX,
+		ID:     "onnx.2",
+		Type:   models.AgentTypeONNX,
 		Status: "online",
 	})
 	r.Register(&models.AgentInfo{
-		ID:   "llm.1",
-		Type: models.AgentTypeLLM,
+		ID:     "llm.1",
+		Type:   models.AgentTypeLLM,
 		Status: "online",
 	})
 
